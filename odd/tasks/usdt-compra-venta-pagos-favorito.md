@@ -1029,4 +1029,16 @@ Pendiente (defectos conocidos, fuera de este release):
 - Dos instancias de `FileHistoryStore` comparten el mismo `.tmp`.
 - Un fallo de `applyQuotes` deja `loading = true` para siempre.
 
+Release publicado:
+
+- `4f096de` feat: compartir sin datos de pago, alta precision por tasa y aviso
+  de fin de semana (25 archivos, +1171/−364), con L14.
+- Commit `chore: bump version to 1.31.3` con el tag `v1.31.3` encima.
+- Rama `stabilize-release-readiness` y tag pusheados a `github`.
+- Release público: https://github.com/YourNelvi/Dolita/releases/tag/v1.31.3
+  con el asset `Dolita-1.31.3.apk` (49.597.982 bytes, `digest`
+  `sha256:811b8538…d8d0`, igual al APK local).
+- `master` sigue en `d3dca89`: el fast-forward de la rama queda a decisión del
+  usuario.
+
 
