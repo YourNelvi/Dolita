@@ -143,8 +143,8 @@ android {
         applicationId = "com.example.erp"
         minSdk = 30
         targetSdk = 37
-        versionCode = 1019018
-        versionName = "1.31.3"
+        versionCode = 1019019
+        versionName = "1.31.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
