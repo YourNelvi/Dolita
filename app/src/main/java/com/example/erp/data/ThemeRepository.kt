@@ -15,8 +15,8 @@ interface ThemeRepository {
     val dynamicColorEnabled: Flow<Boolean>
     suspend fun setDynamicColorEnabled(enabled: Boolean)
 
-    val highPrecisionEnabled: Flow<Boolean>
-    suspend fun setHighPrecisionEnabled(enabled: Boolean)
+    val highPrecisionScope: Flow<String>
+    suspend fun setHighPrecisionScope(scope: String)
 
     val calculatorSuggestionsEnabled: Flow<Boolean>
     suspend fun setCalculatorSuggestionsEnabled(enabled: Boolean)
@@ -54,10 +54,10 @@ class ThemeRepositoryImpl(
         themePreferences.setDynamicColorEnabled(enabled)
     }
 
-    override val highPrecisionEnabled: Flow<Boolean> = themePreferences.highPrecisionEnabled
+    override val highPrecisionScope: Flow<String> = themePreferences.highPrecisionScope
 
-    override suspend fun setHighPrecisionEnabled(enabled: Boolean) {
-        themePreferences.setHighPrecisionEnabled(enabled)
+    override suspend fun setHighPrecisionScope(scope: String) {
+        themePreferences.setHighPrecisionScope(scope)
     }
 
     override val calculatorSuggestionsEnabled: Flow<Boolean> =

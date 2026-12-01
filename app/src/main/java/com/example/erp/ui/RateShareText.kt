@@ -13,8 +13,8 @@ import java.util.Locale
  * The caption a rate is shared as.
  *
  * This is the `EXTRA_TEXT` half of the share: `ShareImage` draws a card out of
- * these same lines and sends both together, so the rate reads as the day's rate
- * while the number stays selectable. The payload stays plain text on purpose —
+ * these same lines and sends both together, so the number stays selectable and
+ * the picture carries the day's rate. The payload stays plain text on purpose —
  * it is what the reader pastes into a calculator, and it is what still goes out
  * when the card cannot be drawn.
  *
@@ -23,9 +23,9 @@ import java.util.Locale
  * click handler.
  *
  * Every value comes from the quote itself, plus the moment the share happens —
- * never a re-fetch and never a stored "last shared" string. The day comes from
- * the quote and the hour from now, so a reader can always tell which rate they
- * were sent and when it was sent.
+ * never a re-fetch and never a stored "last shared" string. The caption is the
+ * rate's name and its amount in bolívares, nothing else: the closing line that
+ * restated the same figure is gone, and the day and the hour stay on the card.
  */
 object RateShareText {
 
@@ -71,11 +71,13 @@ object RateShareText {
             maximumFractionDigits = fracDigits
         }
         val sentAt = Instant.ofEpochMilli(nowMillis).atZone(zoneId)
+        val rate = "Bs ${priceFormat.format(quote.promedio)}"
 
-        // Three bands, no decoration: what it is, what it costs, and when.
+        // Two bands, no decoration: what it is and what it costs. The day and
+        // the hour stay on the card.
         return ShareContent(
             title = quote.nombre,
-            body = listOf("Bs ${priceFormat.format(quote.promedio)}"),
+            body = listOf(rate),
             payment = payment?.shareLines().orEmpty(),
             footnote = "Tasa del ${quoteDay(quote.fechaActualizacion)} · ${timeFormat.format(sentAt)}"
         )

@@ -55,26 +55,43 @@ data class PaymentProfile(
     /**
      * The block a client receives when the user shares this profile.
      *
-     * The method and bank come first, then who to pay and the document that
-     * backs the account. Empty pieces are dropped so a half-filled profile never
-     * prints an orphan separator.
+     * The method and bank come first, then the document that backs the
+     * account and the number to pay it to. The holder's name is not part of
+     * it: a client needs where to pay and what identifies the account, not the
+     * person whose phone it is. Every piece carries its own label, so the
+     * block reads as a list of facts instead of a run-on line. Empty pieces are
+     * dropped so a half-filled profile never prints an orphan separator.
      */
     fun shareLines(): List<String> {
         val lines = when (type) {
             PaymentProfileType.PAGO_MOVIL -> listOf(
                 joinParts("Pago móvil", banco),
-                joinParts(nombre, telefono),
-                documentLine()
+                labeled(documentLabel(), documentLine()),
+                labeled("Teléfono", telefono)
             )
 
             PaymentProfileType.CUENTA_BANCO -> listOf(
                 joinParts("Cuenta de banco", banco),
-                joinParts(nombre, numeroCuenta),
-                documentLine()
+                labeled(documentLabel(), documentLine()),
+                labeled("Cuenta", numeroCuenta)
             )
         }
         return lines.filter { it.isNotBlank() }
     }
+
+    /**
+     * The label that names the document for the client.
+     *
+     * "V" is a Venezuelan identity card, so it reads as "CI". The other kinds
+     * the app allows ("E", "J") are not identity cards, and naming them so
+     * would state something false: they get a generic label instead.
+     */
+    private fun documentLabel(): String =
+        if (documentoTipo.trim().uppercase() == "V") "CI" else "Documento"
+
+    /** A labelled value, or nothing when the value itself is missing. */
+    private fun labeled(label: String, value: String): String =
+        if (value.isBlank()) "" else "$label: $value"
 
     private fun documentLine(): String {
         val numero = documentoNumero.trim()

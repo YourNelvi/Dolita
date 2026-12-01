@@ -8,17 +8,16 @@ package com.example.erp.data
  * and the caption travel in the same intent, and two independent formatters is
  * how a reader ends up looking at a card that disagrees with the message under
  * it. One payload, two presentations.
+ *
+ * The card carries the figure and the day, never the payment block. A picture
+ * is forwarded and re-shared into places the sender did not choose, so account
+ * details stay in the caption, which is the copy the sender reads before
+ * sending.
  */
 data class ShareCard(
     val title: String,
     val body: List<String>,
-    val footnote: String,
-    /**
-     * Optional payment details, drawn as a band of their own between the figure
-     * and the footnote. Kept out of [body] so the renderer can set them smaller
-     * than the figure instead of letting account numbers compete with the rate.
-     */
-    val payment: List<String> = emptyList()
+    val footnote: String
 ) {
     companion object {
         /**

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -65,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.erp.R
+import com.example.erp.data.HighPrecision
 import com.example.erp.data.ThemeMode
 import com.example.erp.data.UpdateCheckInterval
 import com.example.erp.data.UpdatePreferences
@@ -204,13 +206,13 @@ fun SettingsScreen(
     currentTheme: AppTheme,
     currentMode: ThemeMode,
     currentDynamicColor: Boolean,
-    currentHighPrecision: Boolean,
+    currentHighPrecisionScope: String,
     currentCalculatorSuggestions: Boolean,
     currentAmoledBlack: Boolean,
     onThemeChange: (AppTheme) -> Unit,
     onModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
-    onHighPrecisionChange: (Boolean) -> Unit,
+    onHighPrecisionScopeChange: (String) -> Unit,
     onCalculatorSuggestionsChange: (Boolean) -> Unit,
     onAmoledBlackChange: (Boolean) -> Unit,
     isDynamicColorAvailable: Boolean,
@@ -258,13 +260,13 @@ fun SettingsScreen(
             currentTheme = currentTheme,
             currentMode = currentMode,
             currentDynamicColor = currentDynamicColor,
-            currentHighPrecision = currentHighPrecision,
+            currentHighPrecisionScope = currentHighPrecisionScope,
             currentCalculatorSuggestions = currentCalculatorSuggestions,
             currentAmoledBlack = currentAmoledBlack,
             onThemeChange = onThemeChange,
             onModeChange = onModeChange,
             onDynamicColorChange = onDynamicColorChange,
-            onHighPrecisionChange = onHighPrecisionChange,
+            onHighPrecisionScopeChange = onHighPrecisionScopeChange,
             onCalculatorSuggestionsChange = onCalculatorSuggestionsChange,
             onAmoledBlackChange = onAmoledBlackChange,
             isDynamicColorAvailable = isDynamicColorAvailable,
@@ -288,13 +290,13 @@ fun SettingsContent(
     currentTheme: AppTheme,
     currentMode: ThemeMode,
     currentDynamicColor: Boolean,
-    currentHighPrecision: Boolean,
+    currentHighPrecisionScope: String,
     currentCalculatorSuggestions: Boolean,
     currentAmoledBlack: Boolean,
     onThemeChange: (AppTheme) -> Unit,
     onModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
-    onHighPrecisionChange: (Boolean) -> Unit,
+    onHighPrecisionScopeChange: (String) -> Unit,
     onCalculatorSuggestionsChange: (Boolean) -> Unit,
     onAmoledBlackChange: (Boolean) -> Unit,
     isDynamicColorAvailable: Boolean,
@@ -316,6 +318,7 @@ fun SettingsContent(
 
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoriteSourceDialog by remember { mutableStateOf(false) }
+    var showHighPrecisionDialog by remember { mutableStateOf(false) }
     val alertsRequester = remember { BringIntoViewRequester() }
 
     // The update schedule is stored the same way every other preference is:
@@ -452,7 +455,7 @@ fun SettingsContent(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "Adjunta una tarjeta con la tasa, el monto y los datos de pago. Si lo desactivas, se envía solo el texto.",
+                    text = "Adjunta una tarjeta con la tasa y el monto. Si lo desactivas, se envía solo el texto.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -555,34 +558,44 @@ fun SettingsContent(
             color = cardBorderColor()
         )
 
-        // High Precision Toggle
-        Row(
+        // High precision scope: four decimals on every rate, on none, or on any
+        // combination of them. A switch could only say "all", which forced the
+        // extra decimals on rates the reader was not looking at.
+        //
+        // The chosen rates sit on the title line, the way "Moneda favorita"
+        // already does it: a value centered between a title and a wrapped
+        // description reads as belonging to neither.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .toggleable(
-                    value = currentHighPrecision,
-                    role = Role.Switch,
-                    onValueChange = onHighPrecisionChange
-                )
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .clip(RoundedCornerShape(16.dp))
+                .clickable { showHighPrecisionDialog = true }
+                .padding(vertical = 10.dp, horizontal = 4.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Alta precisión",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "Muestra 4 decimales en la tasa (ej: 798,3260)",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = highPrecisionLabel(currentHighPrecisionScope),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = accentColor(),
+                    modifier = Modifier.padding(start = 12.dp)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Switch(
-                checked = currentHighPrecision,
-                onCheckedChange = null
+            Text(
+                text = "Cuatro decimales en las tasas que elijas",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         androidx.compose.material3.HorizontalDivider(
@@ -898,6 +911,16 @@ fun SettingsContent(
             onDismiss = { showFavoriteSourceDialog = false }
         )
     }
+
+    if (showHighPrecisionDialog) {
+        HighPrecisionScopeDialog(
+            current = currentHighPrecisionScope,
+            // Toggling keeps the dialog open: this is a set of decisions, and
+            // closing on the first tap would force one trip per rate.
+            onScopeChange = onHighPrecisionScopeChange,
+            onDismiss = { showHighPrecisionDialog = false }
+        )
+    }
 }
 
 /**
@@ -1051,6 +1074,123 @@ private val favoriteSourceOptions = listOf(
 /** Label for a stored id, defaulting to the dollar for anything unreadable. */
 private fun favoriteSourceLabel(source: String): String =
     favoriteSourceOptions.firstOrNull { it.first == source }?.second ?: "Dólar"
+
+/**
+ * The rates the precision setting can touch, in the order the dialog lists them.
+ *
+ * The same ids and labels the favorite dialog uses, so a rate is named the same
+ * way in both places.
+ */
+private val highPrecisionSources: List<Pair<String, String>> = favoriteSourceOptions
+
+/** The source ids [HighPrecision] stores, in display order. */
+private val highPrecisionSourceIds: List<String> = highPrecisionSources.map { it.first }
+
+/**
+ * Label for a stored scope.
+ *
+ * The two sentinels read as plain answers; a list names the rates it turns on,
+ * so the row never makes the reader open the dialog to remember what is on.
+ */
+private fun highPrecisionLabel(scope: String): String {
+    val enabled = HighPrecision.sourcesOf(scope, highPrecisionSourceIds)
+    return when {
+        enabled.isEmpty() -> "Ninguna"
+        enabled.size == highPrecisionSourceIds.size -> "Todas las tasas"
+        else -> highPrecisionSources.filter { it.first in enabled }.joinToString(", ") { it.second }
+    }
+}
+
+/**
+ * Checkbox dialog for which rates keep four decimals.
+ *
+ * One decision per rate, not one choice for all of them: a reader may want the
+ * extra digits on the parallel rate and the plain two on the euro. Each row
+ * spells out the answer it produces ("4 decimales" / "2 decimales") so the
+ * result is readable without leaving the dialog, and the whole row is the
+ * target because the label is what the reader aims at.
+ */
+@Composable
+private fun HighPrecisionScopeDialog(
+    current: String,
+    onScopeChange: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val enabled = HighPrecision.sourcesOf(current, highPrecisionSourceIds)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, cardBorderColor(), RoundedCornerShape(28.dp)),
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Alta precisión",
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // Three rates on a small phone: bound the list and let it
+                    // scroll instead of stretching the dialog past the screen.
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                highPrecisionSources.forEach { (source, label) ->
+                    val isOn = source in enabled
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                color = if (isOn) MaterialTheme.colorScheme.surfaceVariant
+                                else Color.Transparent
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isOn) MaterialTheme.colorScheme.outline
+                                else cardBorderColor(),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .clickable {
+                                val next = enabled.toMutableSet()
+                                if (isOn) next.remove(source) else next.add(source)
+                                onScopeChange(HighPrecision.scopeOf(next, highPrecisionSourceIds))
+                            }
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // The row owns the gesture; a checkbox that also handled
+                        // it would fire twice for one tap.
+                        Checkbox(checked = isOn, onCheckedChange = null)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = if (isOn) "4 decimales" else "2 decimales",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isOn) accentColor()
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Listo")
+            }
+        }
+    )
+}
 
 /**
  * Single-select dialog for the source the app opens on.

@@ -13,22 +13,22 @@ import java.util.Locale
  * The caption a calculator RESULT is shared as.
  *
  * The `EXTRA_TEXT` half of the share: `ShareImage` draws a card out of these
- * same lines and sends both together, so the result reads as the day's rate
- * while the amounts stay selectable. The payload stays plain text on purpose —
+ * same lines and sends both together, so the amounts stay selectable and the
+ * picture carries the day's rate. The payload stays plain text on purpose —
  * it is what the reader pastes into a calculator, and it is what still goes out
  * when the card cannot be drawn.
  *
  * The rate alone is already shareable from the hero. What this adds is the
- * answer the user actually produced: both amounts as they stand in the fields,
- * the rate that produced them, and the day that rate belongs to. A pure object
- * with no Android types so the whole payload can be asserted on a plain JVM:
- * what leaves the device is decided here, not inside a click handler.
+ * answer the user actually produced: the divisa amount first, what it comes to
+ * in bolívares next, and the rate that produced the conversion under them. A
+ * pure object with no Android types so the whole payload can be asserted on a
+ * plain JVM: what leaves the device is decided here, not inside a click
+ * handler.
  *
- * The day is not decoration here. When the calculator is left on the next-day
- * rate or on a rate picked from the calendar, the shared message is the only
- * place that still says WHICH rate was used and WHICH day it belongs to — the
- * message outlives the screen, so that distinction cannot collapse into
- * "today's rate".
+ * The message ends there. It used to close with the total again — the same
+ * amounts the reader had already met two lines above — so the last line is the
+ * rate now. The day stays on the card, where the picture can carry it without
+ * turning the message into a timestamp.
  */
 object CalculatorShareText {
 
@@ -101,19 +101,20 @@ object CalculatorShareText {
         val sentAt = Instant.ofEpochMilli(nowMillis).atZone(zoneId)
         val currency = quote.fuente.uppercase()
 
-        // Four lines, no decoration: what it is, what it came to, what rate did
-        // it, and when that rate belongs to. A half-empty conversion line is
-        // built from the sides that exist rather than padded with a blank.
+        // Two lines, no decoration: what the amount comes to, and the rate that
+        // did it. The divisa leads because it is the amount the user is working
+        // with; the bolívares are what it comes to. A half-empty conversion line
+        // is built from the sides that exist rather than padded with a blank.
         val conversion = buildList {
-            bolivares?.let { add("Bs $it") }
             divisa?.let { add("$currency $it") }
+            bolivares?.let { add("Bs $it") }
         }.joinToString(" = ")
 
         return ShareContent(
             title = quote.nombre,
             body = listOf(
                 conversion,
-                "1 $currency = Bs ${priceFormat.format(quote.promedio)}"
+                "Tasa: Bs ${priceFormat.format(quote.promedio)}"
             ),
             payment = payment?.shareLines().orEmpty(),
             footnote = "Tasa del ${RateShareText.quoteDay(quote.fechaActualizacion)} · ${timeFormat.format(sentAt)}"

@@ -78,7 +78,7 @@ object ShareImage {
         dir.listFiles()?.forEach { it.delete() }
 
         val file = File(dir, FILE_NAME)
-        val bitmap = ShareCardRenderer.render(card)
+        val bitmap = ShareCardRenderer.render(card, context)
         try {
             FileOutputStream(file).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)

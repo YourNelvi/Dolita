@@ -122,16 +122,20 @@ Agregar cuatro cosas a Dolita:
 
 - Al tocar compartir (tasa o resultado de la calculadora), si hay perfiles
   guardados aparece un selector con "No incluir" y todos los perfiles,
-  agrupados por tipo.
+  agrupados por tipo, cada uno en su fila con marco.
 - Sin perfiles guardados, el share actual sigue igual: no aparece un diálogo
   vacío.
-- El perfil elegido se agrega al texto y, si "Compartir como imagen" está
-  activo, a la tarjeta PNG, en un bloque de datos de pago separado del número y
-  de la fecha. La fecha sigue siendo la última línea del texto. Con el switch
-  apagado se comparte solo el texto.
+- El perfil elegido se agrega **solo al texto**, detrás de "Datos de pago:" y
+  separado por una línea en blanco. La imagen PNG nunca lleva datos de pago:
+  una tarjeta se reenvía y se re-comparte en lugares que el emisor no eligió,
+  y un número de cuenta no vuelve. El texto es la copia que el emisor todavía
+  lee antes de enviar.
+- El texto cierra en el bloque de pago (o en la cifra cuando no hay perfil):
+  no hay línea final que repita el monto.
+- Con el switch "Compartir como imagen" apagado se comparte solo el texto.
 - Si el usuario cancela el selector, no se comparte nada.
-- Checks: el texto con perfil contiene los datos y la fecha al final; la
-  tarjeta conserva título, número, bloque de pago y fecha; sin perfil el
+- Checks: el texto con perfil contiene los datos y termina en el bloque; la
+  tarjeta conserva título, número y fecha sin bloque de pago; sin perfil el
   payload es idéntico al actual.
 
 ### S6 — Moneda favorita al abrir
@@ -174,8 +178,9 @@ Pedido del usuario (resumen del pedido, sin cita textual):
 - El dropdown de bancos debe quedar compacto y scrollable.
 
 - La tarjeta usa ancho fijo 1080 y alto dinámico entre 760 y 1080. El bloque de
-  datos de pago va en un panel redondeado propio, el número se ajusta al ancho
-  disponible y la fecha queda al pie sobre una línea divisoria.
+  datos de pago ya no va en la tarjeta: se retiró por completo (ver L14). El
+  número se ajusta al ancho disponible y la fecha queda al pie sobre una línea
+  divisoria.
 - Ajustes tiene el switch "Compartir como imagen" en PAGOS, después de "Moneda
   favorita", con default activado para conservar el comportamiento anterior.
 - `ShareImage.share(..., asImage)` omite el render y el archivo cuando es
@@ -281,6 +286,33 @@ Reglas:
   superficie flotante del fondo.
 - Checks: suite unitaria, `assembleRelease` y captura en el dispositivo con la
   variante AMOLED activa.
+
+### S12 — Alta precisión por tasa, aviso de fin de semana y textos de share
+
+Pedido del usuario (citas textuales):
+
+> "que sea seleccionable ... verla en 2 o tenerla en 4"
+> "ese aviso en el calendario cuando van a buscar la tasa"
+> "cambia el texto de la configuracion para que este a la par"
+
+Reglas:
+
+- "Alta precisión" deja de ser un switch y pasa a ser una elección por tasa:
+  Dólar, Euro y USDT, cada una con 4 o 2 decimales. Se guarda como un solo
+  scope en texto (`all`, `none` o ids separados por coma) y el booleano viejo
+  se migra una vez.
+- El diálogo muestra solo las tres tasas con su estado ("4 decimales" /
+  "2 decimales"), queda abierto al tocar y cierra con "Listo".
+- La elección llega a todo lugar que imprime una tasa: hero, lista de
+  Cotizaciones, calculadora, tarjetas USDT y resultado del calendario. El
+  histórico y el eje del gráfico quedan a 2 decimales a propósito.
+- La fila de Ajustes muestra el valor a la par del título, como "Moneda
+  favorita", con la descripción "Cuatro decimales en las tasas que elijas".
+- La tarjeta "Consultar por fecha" explica, antes del botón, que un fin de
+  semana se consulta eligiendo el lunes, porque es la tasa publicada para ese
+  día.
+- Checks: `HighPrecisionTest`, suite completa, `lintDebug` sin errores y
+  captura en dispositivo con el scope persistido tras reiniciar.
 
 ## Tasks
 
@@ -948,4 +980,53 @@ Release publicado:
   `Dolita-1.31.2.apk` para que coincida con las versiones anteriores.
 - `master` sigue en `a4478de`: el fast-forward de la rama y la limpieza del APK
   temporal quedan a decisión del usuario.
+
+### L14 — Compartir sin datos de pago, alta precisión por tasa y aviso de fin de semana (2026-12-01)
+
+Pedido del usuario:
+
+> "que te hace falta terminar"
+
+y antes:
+
+> "ok actualiza la version a la 1.31.3 y cambia el texto de la configuracion
+> para que este a la par y crea el release"
+> "me das el apk para colocarlo de vez en el mega"
+
+Cambios:
+
+- La tarjeta PNG ya no lleva datos de pago. `ShareCard.payment` se eliminó junto
+  con la banda del renderer y `ShareContent.closing` desapareció: el caption
+  termina en el bloque de pago (o en la cifra cuando no hay perfil).
+- `PaymentProfile.shareLines()` imprime hechos etiquetados (CI/Documento,
+  Teléfono/Cuenta) y deja fuera el nombre del titular.
+- El selector de perfiles muestra cada cuenta en una fila con marco, agrupada
+  por tipo; en AMOLED el marco es lo único que separa una fila de otra.
+- "Alta precisión" pasó de switch a elección por tasa (Dólar, Euro, USDT) con
+  scope persistido en texto y migración del booleano viejo. Diálogo de tres
+  casillas, "Listo" para cerrar.
+- La elección de precisión ahora llega a la lista de Cotizaciones, que tenía el
+  parámetro pero imprimía siempre 2 decimales.
+- Se agregó el aviso de fin de semana en "Consultar por fecha".
+- La fila de Ajustes muestra el valor a la par del título y la descripción
+  quedó en "Cuatro decimales en las tasas que elijas".
+- Los dos errores de `lintDebug` eran de `@Preview` preexistentes
+  (`ViewModelConstructorInComposable`): se silenciaron en las previews.
+
+Verificación:
+
+- `HighPrecisionTest` (15 tests), suite completa 476 tests, 0 fallos.
+- `lintDebug` sin errores (0 errors, 91 warnings, 1 hint); `assembleRelease`
+  verde.
+- En el Redmi `c3228f2a`: scope "Dólar, USDT" persiste tras reiniciar; Dólar
+  `Bs 930,0032`, Euro `Bs 1.012,51`, USDT `Bs 1.068,2000`; el aviso del
+  calendario se ve completo; Ajustes muestra "Versión 1.31.3".
+- APK de release firmado con el mismo certificado `2c460f11…efe7c`.
+
+Pendiente (defectos conocidos, fuera de este release):
+
+- El campo de umbral de alertas pierde la coma decimal al tipear.
+- Dos instancias de `FileHistoryStore` comparten el mismo `.tmp`.
+- Un fallo de `applyQuotes` deja `loading = true` para siempre.
+
 

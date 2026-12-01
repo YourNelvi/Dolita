@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -109,6 +110,7 @@ import com.example.erp.data.CreatorPromptStore
 import com.example.erp.data.DolarQuote
 import com.example.erp.data.Error as AppError
 import com.example.erp.data.HISTORICO_PUNTOS
+import com.example.erp.data.HighPrecision
 import com.example.erp.data.PaymentProfile
 import com.example.erp.data.PaymentProfileStore
 import com.example.erp.data.RateSample
@@ -173,6 +175,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import android.annotation.SuppressLint
 import android.os.Build
 import android.widget.Toast
 
@@ -181,7 +184,20 @@ private val priceFormatter = NumberFormat.getNumberInstance(Locale.getDefault())
     maximumFractionDigits = 2
 }
 
-private fun formatPrice(value: Double): String = "Bs ${priceFormatter.format(value)}"
+private val precisePriceFormatter = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+    minimumFractionDigits = 4
+    maximumFractionDigits = 4
+}
+
+/**
+ * A rate as the app prints it.
+ *
+ * [highPrecision] is the per-rate decision made in Settings; it has to reach
+ * every place a rate is printed, or the hero shows four decimals while the list
+ * below shows two for the same number.
+ */
+private fun formatPrice(value: Double, highPrecision: Boolean = false): String =
+    "Bs ${(if (highPrecision) precisePriceFormatter else priceFormatter).format(value)}"
 
 private val updatedFormatter = DateTimeFormatter.ofPattern("dd/MM HH:mm")
 private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM")
@@ -605,7 +621,8 @@ fun DolarScreen(
             val currentTheme by viewModel.theme.collectAsState(initial = AppTheme.AZUL_BANCARIO)
             val currentMode by viewModel.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
             val currentDynamicColor by viewModel.dynamicColorEnabled.collectAsState(initial = false)
-            val currentHighPrecision by viewModel.highPrecisionEnabled.collectAsState(initial = false)
+            val currentHighPrecisionScope by
+                viewModel.highPrecisionScope.collectAsState(initial = HighPrecision.NONE)
             val currentCalculatorSuggestions by
                 viewModel.calculatorSuggestionsEnabled.collectAsState(initial = true)
             val currentShareAsImage by
@@ -616,13 +633,13 @@ fun DolarScreen(
                 currentTheme = currentTheme,
                 currentMode = currentMode,
                 currentDynamicColor = currentDynamicColor,
-                currentHighPrecision = currentHighPrecision,
+                currentHighPrecisionScope = currentHighPrecisionScope,
                 currentCalculatorSuggestions = currentCalculatorSuggestions,
                 currentAmoledBlack = currentAmoledBlack,
                 onThemeChange = { viewModel.setTheme(it) },
                 onModeChange = { viewModel.setThemeMode(it) },
                 onDynamicColorChange = { viewModel.setDynamicColorEnabled(it) },
-                onHighPrecisionChange = { viewModel.setHighPrecisionEnabled(it) },
+                onHighPrecisionScopeChange = { viewModel.setHighPrecisionScope(it) },
                 onCalculatorSuggestionsChange = { viewModel.setCalculatorSuggestionsEnabled(it) },
                 onAmoledBlackChange = { viewModel.setAmoledBlackEnabled(it) },
                 isDynamicColorAvailable = Build.VERSION.SDK_INT >= 31,
@@ -756,7 +773,8 @@ fun DolarScreenContent(
     onOpenPaymentProfiles: () -> Unit = {},
     onOpenCreatorInfo: () -> Unit = {}
 ) {
-    val currentHighPrecision by viewModel.highPrecisionEnabled.collectAsState(initial = false)
+    val highPrecisionScope by
+        viewModel.highPrecisionScope.collectAsState(initial = HighPrecision.NONE)
     val calculatorSuggestionsEnabled by
         viewModel.calculatorSuggestionsEnabled.collectAsState(initial = true)
     val shareAsImageEnabled by
@@ -843,7 +861,7 @@ fun DolarScreenContent(
                     onToggleFutureRate = onToggleFutureRate,
                     onToggleSelectedDateRate = onToggleSelectedDateRate,
                     viewModel = viewModel,
-                    highPrecision = currentHighPrecision,
+                    highPrecisionScope = highPrecisionScope,
                     calculatorSuggestionsEnabled = calculatorSuggestionsEnabled,
                     shareAsImageEnabled = shareAsImageEnabled,
                     paymentProfiles = paymentProfiles,
@@ -1124,8 +1142,7 @@ private sealed interface ShareRequest {
 
     data class Calculation(
         val quote: DolarQuote,
-        val amounts: CalculatorAmounts,
-        val highPrecision: Boolean
+        val amounts: CalculatorAmounts
     ) : ShareRequest
 }
 
@@ -1136,7 +1153,7 @@ private fun DolarContent(
     onToggleFutureRate: () -> Unit,
     onToggleSelectedDateRate: () -> Unit,
     viewModel: DolarViewModel,
-    highPrecision: Boolean,
+    highPrecisionScope: String,
     calculatorSuggestionsEnabled: Boolean = true,
     shareAsImageEnabled: Boolean = true,
     paymentProfiles: List<PaymentProfile> = emptyList(),
@@ -1198,7 +1215,7 @@ private fun DolarContent(
         val content = when (request) {
             is ShareRequest.Rate -> RateShareText.content(
                 quote = request.quote,
-                highPrecision = highPrecision,
+                highPrecision = HighPrecision.appliesTo(highPrecisionScope, request.quote.fuente),
                 payment = payment
             )
 
@@ -1206,7 +1223,7 @@ private fun DolarContent(
                 quote = request.quote,
                 bolivaresDigits = request.amounts.bolivaresDigits,
                 divisaDigits = request.amounts.divisaDigits,
-                highPrecision = request.highPrecision,
+                highPrecision = HighPrecision.appliesTo(highPrecisionScope, request.quote.fuente),
                 payment = payment
             )
         } ?: return
@@ -1274,7 +1291,7 @@ private fun DolarContent(
                 val quote = uiState.quotes.getOrNull(page)
                 FeaturedCard(
                     quote = quote,
-                    highPrecision = highPrecision,
+                    highPrecision = HighPrecision.appliesTo(highPrecisionScope, quote?.fuente),
                     // The future rate belongs to the currently selected source,
                     // not to whichever adjacent page is being previewed.
                     futureQuote = if (quote?.fuente == selected?.fuente) uiState.futureQuote else null,
@@ -1311,7 +1328,7 @@ private fun DolarContent(
         item {
             CalculatorRateBars(
                 uiState = uiState,
-                highPrecision = highPrecision,
+                highPrecisionScope = highPrecisionScope,
                 onToggleFutureRate = onToggleFutureRate,
                 onToggleSelectedDateRate = onToggleSelectedDateRate
             )
@@ -1364,8 +1381,7 @@ private fun DolarContent(
                             requestShare(
                                 ShareRequest.Calculation(
                                     quote = calcQuoteForUsdt,
-                                    amounts = calculatorAmounts,
-                                    highPrecision = highPrecision
+                                    amounts = calculatorAmounts
                                 )
                             )
                         }
@@ -1379,7 +1395,7 @@ private fun DolarContent(
                     quote = quote,
                     quotes = uiState.quotes,
                     suggestionsEnabled = calculatorSuggestionsEnabled,
-                    highPrecision = highPrecision,
+                    highPrecision = HighPrecision.appliesTo(highPrecisionScope, quote.fuente),
                     onAmountsChanged = { bolivares, divisa ->
                         calculatorAmounts = CalculatorAmounts(bolivares, divisa)
                     }
@@ -1394,7 +1410,8 @@ private fun DolarContent(
                 UsdtRatesCard(
                     quote = selected,
                     selected = uiState.usdtRateMode,
-                    onSelect = viewModel::setUsdtRateMode
+                    onSelect = viewModel::setUsdtRateMode,
+                    highPrecision = HighPrecision.appliesTo(highPrecisionScope, selected.fuente)
                 )
             }
         }
@@ -1408,14 +1425,14 @@ private fun DolarContent(
         }
 
         // Calendario: consultar tasa por fecha
-        item { CalendarLookupSection(uiState = uiState, viewModel = viewModel) }
+        item { CalendarLookupSection(uiState = uiState, viewModel = viewModel, highPrecisionScope = highPrecisionScope) }
 
         item { SectionHeader("Cotizaciones") }
         items(uiState.quotes, key = { it.fuente }) { quote ->
             QuoteRow(
                 quote = quote,
                 selected = quote.fuente == uiState.selectedFuente,
-                highPrecision = highPrecision,
+                highPrecision = HighPrecision.appliesTo(highPrecisionScope, quote.fuente),
                 onClick = { onSelectCasa(quote.fuente) },
                 onShareRate = { requestShare(ShareRequest.Rate(it)) }
             )
@@ -1720,7 +1737,7 @@ private fun FeaturedStatColored(label: String, value: String, color: Color) {
 @Composable
 private fun CalculatorRateBars(
     uiState: DolarUiState,
-    highPrecision: Boolean = false,
+    highPrecisionScope: String = HighPrecision.NONE,
     onToggleFutureRate: () -> Unit = {},
     onToggleSelectedDateRate: () -> Unit = {}
 ) {
@@ -1732,7 +1749,7 @@ private fun CalculatorRateBars(
         if (future != null) {
             ProximaTasaCard(
                 future = future,
-                highPrecision = highPrecision,
+                highPrecision = HighPrecision.appliesTo(highPrecisionScope, future.fuente),
                 isActive = uiState.calcRateSource == CalculatorRateSource.NEXT_RATE,
                 onClick = onToggleFutureRate
             )
@@ -1741,7 +1758,7 @@ private fun CalculatorRateBars(
             TasaPorFechaCard(
                 sample = sample,
                 label = uiState.selectedDateLabel,
-                highPrecision = highPrecision,
+                highPrecision = HighPrecision.appliesTo(highPrecisionScope, sample.fuente),
                 isActive = uiState.calcRateSource == CalculatorRateSource.SELECTED_DATE,
                 onClick = onToggleSelectedDateRate
             )
@@ -2051,7 +2068,8 @@ private fun SinDatosCard() {
 @Composable
 private fun CalendarLookupSection(
     uiState: DolarUiState,
-    viewModel: DolarViewModel
+    viewModel: DolarViewModel,
+    highPrecisionScope: String = HighPrecision.NONE
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -2087,10 +2105,20 @@ private fun CalendarLookupSection(
         }
     )
     var calendarRejection by remember { mutableStateOf(CalendarioRejection.NONE) }
-    val priceFmt = remember { NumberFormat.getNumberInstance(Locale.getDefault()).apply {
-        minimumFractionDigits = 2
-        maximumFractionDigits = 2
-    } }
+    // The result is a rate of one source, so it follows the same per-rate
+    // precision as the board: a reader who asked for four decimals on the dollar
+    // must not get two when the same dollar comes from the calendar.
+    val samplePrecise = HighPrecision.appliesTo(
+        highPrecisionScope,
+        uiState.selectedDateRate?.fuente
+    )
+    val priceFmt = remember(samplePrecise) {
+        val digits = if (samplePrecise) 4 else 2
+        NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+            minimumFractionDigits = digits
+            maximumFractionDigits = digits
+        }
+    }
 
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -2112,6 +2140,39 @@ private fun CalendarLookupSection(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            // A weekend has no rate of its own: the BCV publishes one rate that
+            // covers Saturday and Sunday, and it is dated Monday. Saying it here
+            // answers the question before the picker refuses the weekend, which
+            // otherwise reads as the lookup being broken.
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(1.dp, cardBorderColor())
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Para ver la tasa de un fin de semana, seleccioná el lunes: " +
+                            "es la tasa que se publicó para ese día.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             Spacer(Modifier.height(12.dp))
 
             Button(onClick = { calendarRejection = CalendarioRejection.NONE; showDatePicker = true }) {
@@ -2428,7 +2489,7 @@ private fun QuoteRow(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = formatPrice(quote.promedio),
+                    text = formatPrice(quote.promedio, highPrecision),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -2489,6 +2550,8 @@ private fun TrendIcon(variacion: Double, tint: Color) {
 
 @Preview(showBackground = true)
 @Composable
+// Preview-only fake; the real screen receives its ViewModel from the Activity.
+@SuppressLint("ViewModelConstructorInComposable")
 private fun DolarScreenPreview() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val fakeViewModel = FakePreviewViewModel(context)
@@ -2528,6 +2591,8 @@ private fun DolarScreenPreview() {
 
 @Preview(showBackground = true)
 @Composable
+// Preview-only fake; the real screen receives its ViewModel from the Activity.
+@SuppressLint("ViewModelConstructorInComposable")
 private fun DolarScreenSinDatosPreview() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val fakeViewModel = FakePreviewViewModel(context)

@@ -1,6 +1,9 @@
 package com.example.erp.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.erp.data.PaymentProfile
 import com.example.erp.data.PaymentProfileType
+import com.example.erp.ui.theme.cardBorderColor
+import com.example.erp.ui.theme.cardContainerColor
 
 /**
  * Asks which saved payment profile rides along with a share.
@@ -31,6 +36,13 @@ import com.example.erp.data.PaymentProfileType
  * Profiles are grouped by type and every row names the account by its holder
  * and summary line, never by decoding the fields again: the same
  * [PaymentProfile.shareLines] the client receives decides what is listed.
+ *
+ * Each option is its own framed row instead of a bare line of text. The dialog
+ * lists several accounts at once and the tap sends one of them to a client, so
+ * a row that runs into the next one is a row the user picks wrong. The frame is
+ * the same hairline the cards use, which also keeps the rows visible on the
+ * AMOLED palette, where every fill is black and only a border separates a
+ * surface from its container.
  */
 @Composable
 fun PaymentProfilePickerDialog(
@@ -66,30 +78,34 @@ fun PaymentProfilePickerDialog(
                 ) {
                     PickerRow(
                         title = "No incluir",
+                        muted = true,
                         onClick = { onSelect(null) }
-                    )
-
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                        modifier = Modifier.padding(vertical = 6.dp)
                     )
 
                     PaymentProfileType.entries.forEach { type ->
                         val group = profiles.filter { it.type == type }
                         if (group.isEmpty()) return@forEach
 
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            modifier = Modifier.padding(top = 14.dp, bottom = 10.dp)
+                        )
+
                         Text(
                             text = group.first().typeLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp)
+                            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
                         )
-                        group.forEach { profile ->
-                            PickerRow(
-                                title = profile.nombre.ifBlank { profile.typeLabel },
-                                subtitle = profile.summaryLine,
-                                onClick = { onSelect(profile) }
-                            )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            group.forEach { profile ->
+                                PickerRow(
+                                    title = profile.nombre.ifBlank { profile.typeLabel },
+                                    subtitle = profile.summaryLine,
+                                    onClick = { onSelect(profile) }
+                                )
+                            }
                         }
                     }
                 }
@@ -110,23 +126,38 @@ fun PaymentProfilePickerDialog(
     )
 }
 
+/**
+ * One option, framed so it reads as a separate target.
+ *
+ * [muted] marks the option that attaches nothing: it is not a profile, and a
+ * title in the same weight as the accounts would present it as one.
+ */
 @Composable
 private fun PickerRow(
     title: String,
     subtitle: String? = null,
+    muted: Boolean = false,
     onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(14.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(shape)
+            .background(cardContainerColor())
+            .border(1.dp, cardBorderColor(), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            color = if (muted) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
         )
         if (!subtitle.isNullOrBlank()) {
             Text(

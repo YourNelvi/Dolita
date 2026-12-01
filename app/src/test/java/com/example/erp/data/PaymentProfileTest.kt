@@ -1,13 +1,15 @@
 package com.example.erp.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
  * What a payment profile says out loud.
  *
  * The share block is the only place these values ever leave the device, so the
- * shape of each line matters: the type and bank first, then who to pay and how.
+ * shape of each line matters: the type and bank first, then the document and
+ * the number to pay, each on its own labelled line.
  */
 class PaymentProfileTest {
 
@@ -32,17 +34,25 @@ class PaymentProfileTest {
     )
 
     @Test
-    fun `pago movil shares type bank holder phone and document`() {
+    fun `pago movil shares type bank document and phone`() {
         assertEquals(
-            listOf("Pago móvil · Banesco", "Ana Pérez · 04141234567", "V-12345678"),
+            listOf("Pago móvil · Banesco", "CI: V-12345678", "Teléfono: 04141234567"),
             pagoMovil.shareLines()
         )
     }
 
     @Test
+    fun `the holder name never leaves the device`() {
+        // The client needs where to pay and what identifies the account, not the
+        // person whose phone it is.
+        assertFalse(pagoMovil.shareLines().any { it.contains("Ana Pérez") })
+        assertFalse(cuentaBanco.shareLines().any { it.contains("Luis Gómez") })
+    }
+
+    @Test
     fun `pago movil without a bank still names the type`() {
         assertEquals(
-            listOf("Pago móvil", "Ana Pérez · 04141234567", "V-12345678"),
+            listOf("Pago móvil", "CI: V-12345678", "Teléfono: 04141234567"),
             pagoMovil.copy(banco = "").shareLines()
         )
     }
@@ -50,7 +60,7 @@ class PaymentProfileTest {
     @Test
     fun `pago movil without a document drops that line`() {
         assertEquals(
-            listOf("Pago móvil · Banesco", "Ana Pérez · 04141234567"),
+            listOf("Pago móvil · Banesco", "Teléfono: 04141234567"),
             pagoMovil.copy(documentoNumero = "").shareLines()
         )
     }
@@ -58,31 +68,32 @@ class PaymentProfileTest {
     @Test
     fun `blank fields are dropped from every shared block`() {
         assertEquals(
-            listOf("Pago móvil · Banesco", "04141234567", "V-12345678"),
-            pagoMovil.copy(nombre = "").shareLines()
+            listOf("Pago móvil · Banesco", "CI: V-12345678"),
+            pagoMovil.copy(telefono = "").shareLines()
         )
         assertEquals(
-            listOf("Cuenta de banco · Mercantil", "01050000000000000000"),
-            cuentaBanco.copy(nombre = "", documentoNumero = "").shareLines()
+            listOf("Cuenta de banco · Mercantil", "Cuenta: 01050000000000000000"),
+            cuentaBanco.copy(documentoNumero = "").shareLines()
         )
     }
 
     @Test
-    fun `bank account shares type bank holder account and document`() {
+    fun `bank account shares type bank document and account number`() {
         assertEquals(
             listOf(
                 "Cuenta de banco · Mercantil",
-                "Luis Gómez · 01050000000000000000",
-                "E-87654321"
+                "Documento: E-87654321",
+                "Cuenta: 01050000000000000000"
             ),
             cuentaBanco.shareLines()
         )
     }
 
     @Test
-    fun `a juridical document shares the J prefix`() {
+    fun `a juridical document shares the J prefix under a generic label`() {
+        // "J" is not an identity card, so the block does not call it "CI".
         assertEquals(
-            listOf("Pago móvil · Banesco", "Ana Pérez · 04141234567", "J-12345678"),
+            listOf("Pago móvil · Banesco", "Documento: J-12345678", "Teléfono: 04141234567"),
             pagoMovil.copy(documentoTipo = "J").shareLines()
         )
     }

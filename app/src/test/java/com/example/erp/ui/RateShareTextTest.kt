@@ -1,6 +1,7 @@
 package com.example.erp.ui
 
 import com.example.erp.data.DolarQuote
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,6 +39,15 @@ class RateShareTextTest {
             nowMillis = nowMillis
         )
 
+    private fun content(highPrecision: Boolean, target: DolarQuote? = quote): ShareContent? =
+        RateShareText.content(
+            quote = target,
+            highPrecision = highPrecision,
+            zoneId = caracas,
+            locale = usLocale,
+            nowMillis = nowMillis
+        )
+
     @Test
     fun `the shared text names the rate`() {
         val text = build(highPrecision = false)
@@ -61,11 +71,19 @@ class RateShareTextTest {
     }
 
     @Test
-    fun `the shared text carries the quote day and the current time`() {
+    fun `the card carries the quote day and the current time`() {
+        // The day lives on the picture; the caption is the name and the rate.
+        val card = content(highPrecision = false)!!.toCard()!!
+
+        assertEquals("Tasa del 18/08/2026 · 14:32", card.footnote)
+    }
+
+    @Test
+    fun `the caption does not repeat the rate at the end`() {
         val text = build(highPrecision = false)
 
-        assertTrue("expected the quote day in: $text", text!!.contains("18/08/2026"))
-        assertTrue("expected the current time in: $text", text.contains("14:32"))
+        assertEquals("Bs 773.31", text!!.lines().last())
+        assertEquals(2, text.lines().size)
     }
 
     @Test
@@ -75,10 +93,11 @@ class RateShareTextTest {
         val odd = quote.copy(fechaActualizacion = "sin fecha")
 
         val text = build(highPrecision = false, target = odd)
+        val card = content(highPrecision = false, target = odd)!!.toCard()!!
 
         assertTrue("expected the rate name in: $text", text!!.contains("Dólar (BCV)"))
         assertTrue("expected the rate in: $text", text.contains("773.31"))
-        assertTrue("expected the raw value passed through in: $text", text.contains("sin fecha"))
+        assertTrue("expected the raw value passed through in: ${card.footnote}", card.footnote.contains("sin fecha"))
     }
 
     @Test
@@ -100,9 +119,11 @@ class RateShareTextTest {
         )
 
         val text = build(highPrecision = false, target = usdt)
+        val card = content(highPrecision = false, target = usdt)!!.toCard()!!
 
-        assertTrue("expected the quote day in: $text", text!!.contains("17/08/2026"))
-        assertTrue("expected the rate name in: $text", text.contains("USDT (P2P)"))
+        assertTrue("expected the quote day in: ${card.footnote}", card.footnote.contains("17/08/2026"))
+        assertTrue("expected the rate name in: $text", text!!.contains("USDT (P2P)"))
         assertTrue("expected two decimals in: $text", text.contains("889.50"))
+        assertEquals("Bs 889.50", text.lines().last())
     }
 }

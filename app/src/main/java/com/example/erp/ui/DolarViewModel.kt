@@ -85,7 +85,7 @@ open class DolarViewModel @JvmOverloads constructor(
     val theme = themeRepository.theme
     val themeMode = themeRepository.themeMode
     val dynamicColorEnabled = themeRepository.dynamicColorEnabled
-    val highPrecisionEnabled = themeRepository.highPrecisionEnabled
+    val highPrecisionScope = themeRepository.highPrecisionScope
     val calculatorSuggestionsEnabled = themeRepository.calculatorSuggestionsEnabled
     val shareAsImageEnabled = themeRepository.shareAsImageEnabled
     val amoledBlackEnabled = themeRepository.amoledBlackEnabled
@@ -577,9 +577,9 @@ open class DolarViewModel @JvmOverloads constructor(
         }
     }
 
-    fun setHighPrecisionEnabled(enabled: Boolean) {
+    fun setHighPrecisionScope(scope: String) {
         viewModelScope.launch {
-            themeRepository.setHighPrecisionEnabled(enabled)
+            themeRepository.setHighPrecisionScope(scope)
         }
     }
 

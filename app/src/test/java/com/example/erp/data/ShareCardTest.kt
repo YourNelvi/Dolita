@@ -30,16 +30,16 @@ class ShareCardTest {
         val card = ShareCard.fromText(
             """
             Dólar (BCV)
-            Bs 887,30 = USD 1,00
-            1 USD = Bs 887,30
+            USD 1,00 = Bs 887,30
+            Tasa: Bs 887,30
             Tasa del 27/10/2026 · 10:24
             """.trimIndent()
         )!!
 
         assertEquals("Dólar (BCV)", card.title)
-        // The conversion the user typed comes first because it is the answer;
-        // the rate that produced it explains the answer and follows it.
-        assertEquals(listOf("Bs 887,30 = USD 1,00", "1 USD = Bs 887,30"), card.body)
+        // The divisa the user typed comes first because it is the answer; the
+        // rate that produced it explains the answer and follows it.
+        assertEquals(listOf("USD 1,00 = Bs 887,30", "Tasa: Bs 887,30"), card.body)
         assertEquals("Tasa del 27/10/2026 · 10:24", card.footnote)
     }
 
@@ -64,21 +64,16 @@ class ShareCardTest {
     }
 
     @Test
-    fun `a payment band rides between the figure and the date`() {
+    fun `the card holds the figure and the day, and nothing else`() {
         val card = ShareCard(
             title = "Dólar (BCV)",
             body = listOf("Bs 887,30"),
-            footnote = "Tasa del 27/10/2026 · 10:24",
-            payment = listOf("Pago móvil · Banesco", "Ana Pérez · 0414-1234567", "V-12345678")
+            footnote = "Tasa del 27/10/2026 · 10:24"
         )
 
         assertEquals("Dólar (BCV)", card.title)
         assertEquals(listOf("Bs 887,30"), card.body)
         assertEquals("Tasa del 27/10/2026 · 10:24", card.footnote)
-        assertEquals(
-            listOf("Pago móvil · Banesco", "Ana Pérez · 0414-1234567", "V-12345678"),
-            card.payment
-        )
     }
 
     @Test

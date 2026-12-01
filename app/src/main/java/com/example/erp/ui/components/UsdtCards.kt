@@ -185,12 +185,14 @@ fun UsdtRatesCard(
     quote: DolarQuote,
     selected: UsdtRateMode,
     onSelect: (UsdtRateMode) -> Unit,
+    highPrecision: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val formatter = remember {
+    val fracDigits = if (highPrecision) 4 else 2
+    val formatter = remember(fracDigits) {
         NumberFormat.getNumberInstance(Locale.getDefault()).apply {
-            minimumFractionDigits = 2
-            maximumFractionDigits = 2
+            minimumFractionDigits = fracDigits
+            maximumFractionDigits = fracDigits
         }
     }
     val modes = listOf(UsdtRateMode.COMPRA, UsdtRateMode.VENTA, UsdtRateMode.PROMEDIO)

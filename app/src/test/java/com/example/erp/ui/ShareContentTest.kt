@@ -4,6 +4,7 @@ import com.example.erp.data.DolarQuote
 import com.example.erp.data.PaymentProfile
 import com.example.erp.data.PaymentProfileType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,10 +12,12 @@ import java.time.ZoneId
 import java.util.Locale
 
 /**
- * The share payload now has an optional payment block between the figure and
- * the date. The no-payment payload is still the whole message, so it is pinned
- * here byte for byte; the payment block only ever inserts itself above the
- * footnote.
+ * The share payload has an optional payment block: the caption is the figure
+ * and, when the user keeps a profile, the account to pay it into. The payment
+ * block travels in the caption only — the picture is the part that gets
+ * forwarded past the chat the sender chose. Both payloads are pinned here byte
+ * for byte, because the reader of a shared message has no way to ask what the
+ * app meant.
  */
 class ShareContentTest {
 
@@ -70,7 +73,6 @@ class ShareContentTest {
         val expected = """
             Dólar (BCV)
             Bs 773.31
-            Tasa del 18/08/2026 · 14:32
         """.trimIndent()
 
         assertEquals(expected, rate()!!.toText())
@@ -90,9 +92,8 @@ class ShareContentTest {
     fun `a calculation without payment keeps the current payload`() {
         val expected = """
             Dólar (BCV)
-            Bs 1.234,56 = USD 1,58
-            1 USD = Bs 773.31
-            Tasa del 18/08/2026 · 14:32
+            USD 1,58 = Bs 1.234,56
+            Tasa: Bs 773.31
         """.trimIndent()
 
         assertEquals(expected, calculation()!!.toText())
@@ -111,7 +112,7 @@ class ShareContentTest {
     }
 
     @Test
-    fun `a payment profile adds its block and keeps the date last`() {
+    fun `a payment profile adds its block after the rate`() {
         val text = rate(pagoMovil)!!.toText()
 
         val expected = """
@@ -120,13 +121,22 @@ class ShareContentTest {
 
             Datos de pago:
             Pago móvil · Banesco
-            Ana Pérez · 04141234567
-            V-12345678
-            Tasa del 18/08/2026 · 14:32
+            CI: V-12345678
+            Teléfono: 04141234567
         """.trimIndent()
 
         assertEquals(expected, text)
-        assertEquals("Tasa del 18/08/2026 · 14:32", text.lines().last())
+        assertEquals("Teléfono: 04141234567", text.lines().last())
+    }
+
+    @Test
+    fun `the caption carries no date and no hour`() {
+        // The day and the hour live on the card; the caption closes with the
+        // conversion instead of a timestamp.
+        val text = rate(pagoMovil)!!.toText()
+
+        assertFalse("expected no date in: $text", text.contains("18/08/2026"))
+        assertFalse("expected no hour in: $text", text.contains("14:32"))
     }
 
     @Test
@@ -134,19 +144,32 @@ class ShareContentTest {
         val text = calculation(pagoMovil)!!.toText()
 
         assertTrue("expected the payment header in: $text", text.contains("Datos de pago:"))
-        assertTrue("expected the holder in: $text", text.contains("Pago móvil · Banesco"))
-        assertTrue("expected the account in: $text", text.contains("Ana Pérez · 04141234567"))
-        assertEquals("Tasa del 18/08/2026 · 14:32", text.lines().last())
+        assertTrue("expected the bank in: $text", text.contains("Pago móvil · Banesco"))
+        assertTrue("expected the document in: $text", text.contains("CI: V-12345678"))
+        assertTrue("expected the phone in: $text", text.contains("Teléfono: 04141234567"))
+        assertFalse("expected no holder name in: $text", text.contains("Ana Pérez"))
+        assertEquals("Teléfono: 04141234567", text.lines().last())
     }
 
     @Test
-    fun `the card carries the payment lines between body and footnote`() {
-        val card = calculation(pagoMovil)!!.toCard()!!
+    fun `the card never carries the payment block`() {
+        val content = calculation(pagoMovil)!!
+        val card = content.toCard()!!
 
         assertEquals("Dólar (BCV)", card.title)
-        assertEquals(listOf("Bs 1.234,56 = USD 1,58", "1 USD = Bs 773.31"), card.body)
+        assertEquals(listOf("USD 1,58 = Bs 1.234,56", "Tasa: Bs 773.31"), card.body)
         assertEquals("Tasa del 18/08/2026 · 14:32", card.footnote)
-        assertEquals(pagoMovil.shareLines(), card.payment)
+
+        // The account travels in the message only: a picture is forwarded past
+        // the chat the sender chose, and an account number does not come back.
+        val drawn = (listOf(card.title) + card.body + card.footnote).joinToString("\n")
+        assertFalse("expected no payment header on the card: $drawn", drawn.contains("Datos de pago"))
+        assertFalse("expected no phone on the card: $drawn", drawn.contains("04141234567"))
+        assertFalse("expected no document on the card: $drawn", drawn.contains("12345678"))
+        assertTrue(
+            "expected the caption to keep the payment block",
+            content.toText().contains("Datos de pago:")
+        )
     }
 
     @Test

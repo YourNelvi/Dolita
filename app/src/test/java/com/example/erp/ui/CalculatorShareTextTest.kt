@@ -3,6 +3,7 @@ package com.example.erp.ui
 import com.example.erp.data.DolarQuote
 import com.example.erp.data.RateSample
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,6 +69,21 @@ class CalculatorShareTextTest {
         nowMillis = nowMillis
     )
 
+    private fun content(
+        quote: DolarQuote?,
+        bolivares: String = this.bolivares,
+        divisa: String = this.divisa,
+        highPrecision: Boolean = false
+    ): ShareContent? = CalculatorShareText.content(
+        quote = quote,
+        bolivaresDigits = bolivares,
+        divisaDigits = divisa,
+        highPrecision = highPrecision,
+        zoneId = caracas,
+        locale = usLocale,
+        nowMillis = nowMillis
+    )
+
     @Test
     fun `both amounts travel in the message`() {
         val text = build(today)
@@ -94,11 +110,30 @@ class CalculatorShareTextTest {
     }
 
     @Test
-    fun `the shared text carries the rate day and the moment it was sent`() {
+    fun `the card carries the rate day and the moment it was sent`() {
+        val card = content(today)!!.toCard()!!
+
+        assertEquals("Tasa del 18/08/2026 · 14:32", card.footnote)
+    }
+
+    @Test
+    fun `the caption does not repeat the amounts at the end`() {
         val text = build(today)
 
-        assertTrue("expected the quote day in: $text", text!!.contains("18/08/2026"))
-        assertTrue("expected the current time in: $text", text.contains("14:32"))
+        // The message used to close with the total again; the last line is the
+        // rate now, and the amounts appear exactly once.
+        assertEquals("Tasa: Bs 773.31", text!!.lines().last())
+        assertEquals(3, text.lines().size)
+    }
+
+    @Test
+    fun `a single typed amount is shared without an invented counterpart`() {
+        // Only what the user typed travels: no closing line recomputes the
+        // missing side into a total the message never asked for.
+        val text = build(today, divisa = "")
+
+        assertEquals("Bs 1.234,56", text!!.lines()[1])
+        assertFalse("expected no computed dollars in: $text", text.contains("USD 1,60"))
     }
 
     @Test
@@ -125,15 +160,16 @@ class CalculatorShareTextTest {
         )
 
         val text = build(resolved)
+        val card = content(resolved)!!.toCard()!!
 
         // The distinction the reader cannot recover on their own: this was NOT
         // today's rate.
-        assertTrue("expected the future day in: $text", text!!.contains("19/08/2026"))
+        assertTrue("expected the future day in: ${card.footnote}", card.footnote.contains("19/08/2026"))
         assertTrue(
-            "expected today not to be claimed in: $text",
-            !text.contains("18/08/2026")
+            "expected today not to be claimed in: ${card.footnote}",
+            !card.footnote.contains("18/08/2026")
         )
-        assertTrue("expected the future rate name in: $text", text.contains("(futura)"))
+        assertTrue("expected the future rate name in: $text", text!!.contains("(futura)"))
         assertTrue("expected the future rate in: $text", text.contains("Bs 780.10"))
     }
 
@@ -149,13 +185,14 @@ class CalculatorShareTextTest {
         )
 
         val text = build(resolved)
+        val card = content(resolved)!!.toCard()!!
 
-        assertTrue("expected the selected day in: $text", text!!.contains("17/08/2026"))
+        assertTrue("expected the selected day in: ${card.footnote}", card.footnote.contains("17/08/2026"))
         assertTrue(
-            "expected today not to be claimed in: $text",
-            !text.contains("18/08/2026")
+            "expected today not to be claimed in: ${card.footnote}",
+            !card.footnote.contains("18/08/2026")
         )
-        assertTrue("expected the selected rate in: $text", text.contains("Bs 750.42"))
+        assertTrue("expected the selected rate in: $text", text!!.contains("Bs 750.42"))
     }
 
     @Test
@@ -163,10 +200,11 @@ class CalculatorShareTextTest {
         val odd = today.copy(fechaActualizacion = "sin fecha")
 
         val text = build(odd)
+        val card = content(odd)!!.toCard()!!
 
         assertTrue("expected the amount line in: $text", text!!.contains("Bs 1.234,56"))
         assertTrue("expected the rate in: $text", text.contains("Bs 773.31"))
-        assertTrue("expected the raw value passed through in: $text", text.contains("sin fecha"))
+        assertTrue("expected the raw value passed through in: ${card.footnote}", card.footnote.contains("sin fecha"))
     }
 
     @Test
@@ -178,13 +216,13 @@ class CalculatorShareTextTest {
         // end — and the rate line below it is unaffected by the missing side.
         val lines = text!!.lines()
         assertEquals("Bs 1.234,56", lines[1])
-        assertEquals("1 USD = Bs 773.31", lines[2])
+        assertEquals("Tasa: Bs 773.31", lines[2])
     }
 
     @Test
-    fun `both typed amounts share as one conversion line`() {
+    fun `both typed amounts share as one conversion line, divisa first`() {
         val text = build(today)
 
-        assertEquals("Bs 1.234,56 = USD 1,58", text!!.lines()[1])
+        assertEquals("USD 1,58 = Bs 1.234,56", text!!.lines()[1])
     }
 }

@@ -10,7 +10,10 @@ import kotlinx.coroutines.flow.asStateFlow
 private const val SELECTED_THEME_KEY = "selected_theme"
 private const val THEME_MODE_KEY = "theme_mode"
 private const val DYNAMIC_COLOR_ENABLED_KEY = "dynamic_color_enabled"
-private const val HIGH_PRECISION_KEY = "high_precision_enabled"
+private const val HIGH_PRECISION_SCOPE_KEY = "high_precision_scope"
+
+/** The old on/off switch. Read once to migrate it into [HIGH_PRECISION_SCOPE_KEY]. */
+private const val LEGACY_HIGH_PRECISION_KEY = "high_precision_enabled"
 private const val CALCULATOR_SUGGESTIONS_KEY = "calculator_suggestions_enabled"
 private const val SHARE_AS_IMAGE_KEY = "share_as_image_enabled"
 private const val AMOLED_BLACK_KEY = "amoled_black_enabled"
@@ -34,7 +37,7 @@ interface ThemePreferences {
     val selectedTheme: Flow<String>
     val themeMode: Flow<ThemeMode>
     val dynamicColorEnabled: Flow<Boolean>
-    val highPrecisionEnabled: Flow<Boolean>
+    val highPrecisionScope: Flow<String>
     val calculatorSuggestionsEnabled: Flow<Boolean>
     val shareAsImageEnabled: Flow<Boolean>
     val amoledBlackEnabled: Flow<Boolean>
@@ -42,7 +45,7 @@ interface ThemePreferences {
     suspend fun setSelectedTheme(themeName: String)
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setDynamicColorEnabled(enabled: Boolean)
-    suspend fun setHighPrecisionEnabled(enabled: Boolean)
+    suspend fun setHighPrecisionScope(scope: String)
     suspend fun setCalculatorSuggestionsEnabled(enabled: Boolean)
     suspend fun setShareAsImageEnabled(enabled: Boolean)
     suspend fun setAmoledBlackEnabled(enabled: Boolean)
@@ -66,8 +69,18 @@ class ThemePreferencesImpl(
     private val _dynamicColorEnabled = MutableStateFlow(prefs.getBoolean(DYNAMIC_COLOR_ENABLED_KEY, false))
     override val dynamicColorEnabled: Flow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
-    private val _highPrecisionEnabled = MutableStateFlow(prefs.getBoolean(HIGH_PRECISION_KEY, false))
-    override val highPrecisionEnabled: Flow<Boolean> = _highPrecisionEnabled.asStateFlow()
+    // The scope replaced a boolean switch, so an install that already had the
+    // switch on must keep four decimals after the update: the old value is read
+    // only when the new key is absent, and the first save writes the scope.
+    private val _highPrecisionScope = MutableStateFlow(
+        prefs.getString(HIGH_PRECISION_SCOPE_KEY, null)
+            ?: if (prefs.getBoolean(LEGACY_HIGH_PRECISION_KEY, false)) {
+                HighPrecision.ALL
+            } else {
+                HighPrecision.NONE
+            }
+    )
+    override val highPrecisionScope: Flow<String> = _highPrecisionScope.asStateFlow()
 
     // The suggestions are an aid, not a correction: they start on and the
     // setting exists so a reader who does not want the extra chips can turn
@@ -101,9 +114,12 @@ class ThemePreferencesImpl(
         _dynamicColorEnabled.value = enabled
     }
 
-    override suspend fun setHighPrecisionEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(HIGH_PRECISION_KEY, enabled).apply()
-        _highPrecisionEnabled.value = enabled
+    override suspend fun setHighPrecisionScope(scope: String) {
+        prefs.edit()
+            .putString(HIGH_PRECISION_SCOPE_KEY, scope)
+            .remove(LEGACY_HIGH_PRECISION_KEY)
+            .apply()
+        _highPrecisionScope.value = scope
     }
 
     override suspend fun setCalculatorSuggestionsEnabled(enabled: Boolean) {
