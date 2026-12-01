@@ -15,6 +15,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The one canonical history directory, relative to `filesDir`.
@@ -43,8 +44,9 @@ interface RateHistoryStore {
 }
 
 /**
- * File-backed [RateHistoryStore]. A [Mutex] serializes the whole
- * read-modify-write cycle so concurrent appends never interleave.
+ * File-backed [RateHistoryStore]. One [Mutex] per directory serializes the whole
+ * read-modify-write cycle, so concurrent appends never interleave — including
+ * the ones coming from a different store instance over the same directory.
  */
 class FileHistoryStore(
     private val dir: File,
@@ -68,9 +70,23 @@ class FileHistoryStore(
          */
         fun defaultDir(context: android.content.Context): File =
             context.applicationContext.filesDir.resolve(RATE_HISTORY_DIR_NAME)
+
+        /**
+         * One lock per storage location for the whole process.
+         *
+         * The mutex used to be an instance field, which serialized only the
+         * writers that happened to share that instance — and nothing shares
+         * them: the app, the widget and the USDT worker each construct their
+         * own [FileHistoryStore] over the same directory. Two of them could
+         * read the same year file, merge their own sample and write back, so
+         * the second write silently dropped the first one's sample. The lock
+         * belongs to the directory, not to the object.
+         */
+        private val locks = ConcurrentHashMap<String, Mutex>()
     }
 
-    private val mutex = Mutex()
+    private val mutex: Mutex
+        get() = locks.computeIfAbsent(dir.absolutePath) { Mutex() }
 
     override suspend fun append(samples: List<RateSample>): List<RateSample> {
         if (samples.isEmpty()) return readCurrentYear()
@@ -307,6 +323,22 @@ class FileHistoryStore(
     }
 
     /**
+     * The temp file a write is about to stage its bytes in.
+     *
+     * One name per write, never `<target>.tmp`. The app, the widget and the
+     * workers each build their own store over the same directory, so a shared
+     * temp path let the second write truncate the first one's bytes while the
+     * first was still moving that file into place — on a phone that is a
+     * dropped sample or a half-written year file, and the move can also fail
+     * outright. `createTempFile` takes the name out of the equation.
+     *
+     * internal, not private, for the same reason as [writeAtomically]: the
+     * property that matters here is invisible from outside the store.
+     */
+    internal fun tempFileFor(target: File): File =
+        File.createTempFile(target.name, ".tmp", target.parentFile)
+
+    /**
      * internal, not private: the temp-file lifecycle is the only part of this
      * store with observable side effects, and it is invisible from the outside.
      * A write that fails after the temp file exists has to leave the directory
@@ -320,7 +352,7 @@ class FileHistoryStore(
         // device that had never run this build. mkdirs() returns false when the
         // directory is already there, so this is safe to call on every write.
         target.parentFile?.mkdirs()
-        val tmp = File(target.parentFile, "${target.name}.tmp")
+        val tmp = tempFileFor(target)
         try {
             tmp.writeText(content)
             try {

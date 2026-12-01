@@ -70,6 +70,7 @@ import com.example.erp.data.HighPrecision
 import com.example.erp.data.ThemeMode
 import com.example.erp.data.UpdateCheckInterval
 import com.example.erp.data.UpdatePreferences
+import com.example.erp.ui.AlertThresholdText
 import com.example.erp.ui.versionLabel
 import com.example.erp.ui.theme.AppTheme
 import com.example.erp.ui.theme.accentColor
@@ -934,9 +935,10 @@ private fun PriceAlertSection() {
     val context = LocalContext.current
     val store = remember(context) { com.example.erp.data.PriceAlertStore(context) }
     var config by remember { mutableStateOf(store.load()) }
-    var thresholdText by remember(config.threshold) {
-        mutableStateOf(if (config.threshold > 0) config.threshold.toString() else "")
-    }
+    // Not keyed on the stored number. Re-keying rebuilt the text on every
+    // keystroke, which put the next digit after a decimal point the user had
+    // not typed yet; the field now owns what is on screen while it is edited.
+    var thresholdText by remember { mutableStateOf(AlertThresholdText.format(config.threshold)) }
 
     fun persist(next: com.example.erp.data.PriceAlertStore.Config) {
         config = next
@@ -1044,10 +1046,16 @@ private fun PriceAlertSection() {
             OutlinedTextField(
                 value = thresholdText,
                 onValueChange = { entered ->
-                    val digits = entered.filter { it.isDigit() || it == '.' }
-                    thresholdText = digits
-                    digits.toDoubleOrNull()?.let { value ->
-                        persist(config.copy(threshold = value))
+                    val clean = AlertThresholdText.sanitize(entered)
+                    thresholdText = clean
+                    // An empty field is the answer "no threshold"; anything that
+                    // parses is the value being typed. The comma is part of the
+                    // text now, so "930,50" stays 930,50 instead of collapsing
+                    // into 93050 the moment it is typed.
+                    val value = AlertThresholdText.parse(clean)
+                    when {
+                        clean.isEmpty() -> persist(config.copy(threshold = 0.0))
+                        value != null -> persist(config.copy(threshold = value))
                     }
                 },
                 label = { Text("Precio en bolívares") },

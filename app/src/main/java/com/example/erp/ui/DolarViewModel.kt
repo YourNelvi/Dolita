@@ -180,15 +180,26 @@ open class DolarViewModel @JvmOverloads constructor(
                         "complete=$complete, fresh=$fresh, officialStale=$officialStale"
                 )
                 if (fresh && complete && !officialStale) {
-                    applyQuotes(cached!!.quotes)
-                    return@launch
+                    // A stored snapshot that cannot be turned into state — a
+                    // damaged year file, for one — is not a reason to sit on the
+                    // spinner. Fall through and let the network path try.
+                    if (applyQuotes(cached!!.quotes)) return@launch
+                    android.util.Log.w(
+                        "DolitaLoad",
+                        "the stored snapshot could not be rendered; fetching"
+                    )
                 }
             }
 
             _uiState.update { it.copy(loading = true, error = null) }
             try {
                 val rawQuotes = repository.getQuotes()
-                applyQuotes(rawQuotes)
+                // A fetch that arrived but could not be rendered is the same
+                // dead end as a fetch that failed: the failure has to reach the
+                // state, not disappear into a log line.
+                if (!applyQuotes(rawQuotes)) {
+                    throw IllegalStateException("quotes could not be rendered")
+                }
             } catch (exception: Exception) {
                 // A failed refresh is not a reason to blank the screen. If a
                 // snapshot is already stored, render it with an honest staleness
@@ -199,11 +210,10 @@ open class DolarViewModel @JvmOverloads constructor(
                 }.getOrNull()
                 if (stale != null && stale.quotes.isNotEmpty()) {
                     // sample = false: history records confirmed rates only, and
-                    // re-sampling the same stored numbers would pollute it.
-                    applyQuotes(stale.quotes, sample = false)
-                    // applyQuotes swallows its own failures, so only claim the
-                    // snapshot rendered if it actually produced quotes.
-                    if (_uiState.value.quotes.isNotEmpty()) {
+                    // re-sampling the same stored numbers would pollute it. This
+                    // is also the path that recovers when the failure came from
+                    // the history file itself, because it skips the sampling.
+                    if (applyQuotes(stale.quotes, sample = false)) {
                         _uiState.update {
                             it.copy(isStale = true, staleSinceEpochMillis = stale.timestamp)
                         }
@@ -225,11 +235,16 @@ open class DolarViewModel @JvmOverloads constructor(
      * so both produce the same "today vs next rate" split and the same history
      * sampling — a cached render must not differ from a fresh one.
      *
+     * Returns whether the quotes reached the screen. This used to swallow that
+     * answer: a render that died halfway still looked like a completed load, so
+     * `loading` stayed true and the app sat on its spinner with nothing to act
+     * on. The caller decides what a failed render means, so it is told.
+     *
      * @param sample when false the quotes are already-stored numbers, so they
      *   are rendered but never recorded as new history samples.
      */
-    private suspend fun applyQuotes(rawQuotes: List<DolarQuote>, sample: Boolean = true) {
-        runCatching {
+    private suspend fun applyQuotes(rawQuotes: List<DolarQuote>, sample: Boolean = true): Boolean {
+        return runCatching {
             rawApiQuotes = rawQuotes
             val today = java.time.LocalDate.now()
             val zoneId = java.time.ZoneId.systemDefault()
@@ -317,25 +332,18 @@ open class DolarViewModel @JvmOverloads constructor(
                     )
                 }
 
-                // The next-rate alert is about the dollar, not the selected tab:
-                // its body says "Dólar" and it opens the USD tab. Following the
-                // selection could label a euro rate as the dollar — or skip the
-                // alert entirely when the USDT tab was the last one open.
-                futureUsd?.let { future ->
-                    if (com.example.erp.data.NotificationState.shouldNotifyNextRate(
-                            getApplication(),
-                            future.promedio,
-                            future.fechaActualizacion
-                        )
-                    ) {
-                        com.example.erp.notification.NotificationHelper.showNextRateNotification(
-                            context = getApplication(),
-                            nextUsdRate = future.promedio,
-                            nextDate = future.fechaActualizacion
-                        )
-                    }
-                }
-        }
+                // The next-rate alert is deliberately NOT posted from this
+                // render. It belongs to FetchQuotesWorker, which runs whether
+                // or not the app is open. Posting it here looked harmless, but
+                // NotificationState records the rate as announced before the
+                // notification is posted: opening the app after BCV published
+                // silently consumed the alert, and the 19:00 worker then found
+                // it "already announced" and skipped. The screen already shows
+                // the future rate; the background job is what tells the user
+                // when they are not looking at it.
+        }.onFailure {
+            android.util.Log.w("DolitaLoad", "quotes could not be rendered", it)
+        }.isSuccess
     }
 
     fun select(fuente: String) {

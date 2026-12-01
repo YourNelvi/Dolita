@@ -1,8 +1,12 @@
 package com.example.erp.data
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -326,6 +330,68 @@ class HistoryStorageTest {
         store.ensureSeeded()
 
         assertEquals(afterFirst, store.readCurrentYear())
+        assertEquals(emptyList<String>(), tempFilesIn(dir))
+    }
+
+    @Test
+    fun `each write stages its bytes in its own temp file`() {
+        val dir = File(tmp.root, RATE_HISTORY_DIR_NAME)
+        val target = thisYearFile(dir)
+        val store = FileHistoryStore(dir, zone)
+        // writeAtomically creates the parent before staging; this test calls the
+        // staging step on its own, so it has to set up the same precondition.
+        assertTrue("precondition: the history directory must exist", dir.mkdirs())
+
+        val first = store.tempFileFor(target)
+        val second = store.tempFileFor(target)
+
+        assertNotEquals(
+            "two writes must never stage into the same path",
+            first.absolutePath,
+            second.absolutePath
+        )
+        assertEquals("the staging file belongs next to its target", target.parentFile, first.parentFile)
+        assertTrue("the staging file has to be recognisable as a temp", first.name.endsWith(".tmp"))
+        first.delete()
+        second.delete()
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Two writers over the same directory.
+    //
+    // The app, the widget and the USDT worker each build their own FileHistoryStore
+    // over the same directory, so whatever serializes the read-modify-write has to be
+    // per location, not per instance. With an instance-level lock the two read the
+    // same year file, each merged its own sample, and the second write dropped the
+    // first one's — silently, leaving a perfectly valid file behind.
+    // ---------------------------------------------------------------------------------
+
+    @Test
+    fun `two stores appending at the same time keep every sample`() = runTest {
+        val dir = File(tmp.root, RATE_HISTORY_DIR_NAME)
+        val storeA = FileHistoryStore(dir, zone)
+        val storeB = FileHistoryStore(dir, zone)
+        val start = LocalDate.of(thisYear, 1, 1)
+
+        // Distinct days because append merges by source and day, and distinct
+        // sources so a dropped write shows up as a missing sample rather than
+        // as a count that happens to match.
+        val fromA = (0 until 40).map { sample("usd", 100.0 + it, start.plusDays(it.toLong())) }
+        val fromB = (0 until 40).map { sample("eur", 200.0 + it, start.plusDays(40L + it)) }
+
+        coroutineScope {
+            launch(Dispatchers.IO) { fromA.forEach { storeA.append(listOf(it)) } }
+            launch(Dispatchers.IO) { fromB.forEach { storeB.append(listOf(it)) } }
+        }
+
+        val stored = storeA.readCurrentYear().map { it.fuente to it.timestampEpochMillis }.toSet()
+        val expected = (fromA + fromB).map { it.fuente to it.timestampEpochMillis }.toSet()
+
+        assertEquals(
+            "every append has to survive, including the ones the other store never saw",
+            expected,
+            stored
+        )
         assertEquals(emptyList<String>(), tempFilesIn(dir))
     }
 }
