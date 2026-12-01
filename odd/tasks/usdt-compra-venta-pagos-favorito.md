@@ -1023,11 +1023,32 @@ Verificación:
   calendario se ve completo; Ajustes muestra "Versión 1.31.3".
 - APK de release firmado con el mismo certificado `2c460f11…efe7c`.
 
-Pendiente (defectos conocidos, fuera de este release):
+Defectos conocidos corregidos:
 
-- El campo de umbral de alertas pierde la coma decimal al tipear.
-- Dos instancias de `FileHistoryStore` comparten el mismo `.tmp`.
-- Un fallo de `applyQuotes` deja `loading = true` para siempre.
+- El campo de umbral de alertas pierde la coma decimal al tipear: helper puro
+  `AlertThresholdText` (sanitize/parse/format); la coma es el separador visible
+  y el punto se acepta al tipear. `AlertThresholdTextTest`, 13 tests.
+- Dos instancias de `FileHistoryStore` comparten el mismo `.tmp`: un `Mutex` por
+  directorio (process-wide) y un `createTempFile` por escritura. La prueba de
+  concurrencia era RED con `AccessDeniedException` sobre `rates-2026.json.tmp`.
+- Un fallo de `applyQuotes` deja `loading = true` para siempre: devuelve
+  `Boolean` y `load()` trata `false` como fallo. Sin test JVM: el ViewModel
+  necesita `Application`.
+- Suite completa 491 tests y `lintDebug` en verde.
+
+Aviso de "próxima tasa" (defecto reportado el 2026-12-01):
+
+- Síntoma: el aviso solo aparecía al abrir la app.
+- Causa: `DolarViewModel.applyQuotes` también posteaba el aviso, y
+  `NotificationState.markIfChanged` graba antes de postear. Abrir la app después
+  de que BCV publica marcaba la tasa como avisada, así que el worker de las
+  19:00 la encontraba "already announced" y la saltaba.
+- Fix: el aviso queda solo en `FetchQuotesWorker`; la pantalla ya muestra la
+  tasa futura. En el Redmi, forzar el job de la mañana lo reencoló a las 08:00
+  (job 296 -> 300): el camino JobScheduler -> WorkManager -> worker funciona, y
+  el job de las 19:00 sigue armado. La notificación horaria de USDT en la
+  bandeja confirma que los workers entregan avisos con la app cerrada.
+- Suite completa y `lintDebug` en verde.
 
 Release publicado:
 
