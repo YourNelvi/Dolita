@@ -1062,4 +1062,16 @@ Release publicado:
 - `master` sigue en `d3dca89`: el fast-forward de la rama queda a decisión del
   usuario.
 
+Release publicado 1.31.4 (2026-12-02):
+
+- `f74f663` fix: umbral con coma, historico concurrente, carga fallida y aviso
+  de proxima tasa (6 archivos, +290/−40).
+- Commit `edfe1ef` chore: bump version to 1.31.4 con el tag `v1.31.4` encima.
+- Rama y tag pusheados a `github`.
+- Release público: https://github.com/YourNelvi/Dolita/releases/tag/v1.31.4
+  con el asset `Dolita-1.31.4.apk` (49.597.986 bytes, `digest`
+  `sha256:56570f7e…3095`, igual al APK local).
+- `master` sigue en `d3dca89`: el fast-forward de la rama queda a decisión del
+  usuario.
+
 
