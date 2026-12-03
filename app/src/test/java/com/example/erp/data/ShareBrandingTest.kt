@@ -14,9 +14,12 @@ import java.security.MessageDigest
 class ShareBrandingTest {
 
     @Test
-    fun `download url is the stable mega folder link`() {
+    fun `download url always resolves to the newest release`() {
+        // GitHub's /releases/latest is a stable redirect to the newest published
+        // release, so one printed QR never goes stale. Pre-releases are skipped,
+        // which is the same rule the in-app updater follows.
         assertEquals(
-            "https://mega.nz/folder/7TgmwYzI#olFwk8SUMI9sfcgwOhxywg",
+            "https://github.com/YourNelvi/Dolita/releases/latest",
             ShareBranding.DOWNLOAD_URL
         )
     }
@@ -41,7 +44,7 @@ class ShareBrandingTest {
             .joinToString("") { "%02x".format(it) }
         assertEquals(
             "regenerate the QR whenever DOWNLOAD_URL changes",
-            "ac0774776842b969065601c194e44074bef828576b263b0ec637718dad88ee83",
+            "cdb993b94f74c2615ac1458a9c8bb5985edcccc091786efdb5e1659f1b7c51f1",
             digest
         )
     }
