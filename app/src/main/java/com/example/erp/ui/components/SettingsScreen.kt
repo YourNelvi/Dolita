@@ -65,11 +65,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.erp.R
 import com.example.erp.data.HighPrecision
 import com.example.erp.data.ThemeMode
 import com.example.erp.data.UpdateCheckInterval
 import com.example.erp.data.UpdatePreferences
+import com.example.erp.notification.NotificationAvailability
+import com.example.erp.notification.NotificationHelper
 import com.example.erp.ui.AlertThresholdText
 import com.example.erp.ui.versionLabel
 import com.example.erp.ui.theme.AppTheme
@@ -777,6 +780,10 @@ fun SettingsContent(
 
         Spacer(modifier = Modifier.height(4.dp))
 
+        NotificationStatusSection()
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         Column(modifier = Modifier.bringIntoViewRequester(alertsRequester)) {
             PriceAlertSection()
         }
@@ -930,6 +937,73 @@ fun SettingsContent(
  * The threshold is a plain number field, not a slider: a slider implies
  * precision the rate does not have and makes an exact target fiddly to hit.
  */
+/**
+ * The two switches that can silence the rate alerts, plus the proof they work.
+ *
+ * Settings is where a reader looks after an alert did not arrive, and on phones
+ * that manage background work themselves (MIUI, EMUI) the notification switch is
+ * the first suspect. The state is re-read on every resume, so returning from the
+ * system screen updates the row instead of leaving a stale verdict.
+ */
+@Composable
+private fun NotificationStatusSection() {
+    val context = LocalContext.current
+    var availability by remember { mutableStateOf(NotificationHelper.availability(context)) }
+
+    LifecycleResumeEffect(Unit) {
+        availability = NotificationHelper.availability(context)
+        onPauseOrDispose { }
+    }
+
+    val title = when (availability) {
+        NotificationAvailability.AVAILABLE -> "Avisos activos"
+        NotificationAvailability.APP_DISABLED -> "Avisos bloqueados"
+        NotificationAvailability.CHANNEL_DISABLED -> "Avisos silenciados"
+    }
+    val detail = when (availability) {
+        NotificationAvailability.AVAILABLE ->
+            "Dolita puede avisarte cuando BCV publica la próxima tasa."
+
+        NotificationAvailability.APP_DISABLED ->
+            "Android no deja que Dolita te avise. Habilitalos para no perderte la próxima tasa."
+
+        NotificationAvailability.CHANNEL_DISABLED ->
+            "El canal de la próxima tasa está silenciado. Activalo para volver a recibir el aviso."
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = { NotificationHelper.openNotificationSettings(context) }) {
+                Text(
+                    if (availability == NotificationAvailability.AVAILABLE) {
+                        "Ajustes"
+                    } else {
+                        "Abrir ajustes"
+                    }
+                )
+            }
+            if (availability == NotificationAvailability.AVAILABLE) {
+                TextButton(onClick = { NotificationHelper.showTestNotification(context) }) {
+                    Text("Probar aviso")
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PriceAlertSection() {
     val context = LocalContext.current
