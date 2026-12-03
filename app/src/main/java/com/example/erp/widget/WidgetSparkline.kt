@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import kotlin.math.abs
+import kotlin.math.min
 
 /**
  * Draws the widget sparkline.
@@ -28,10 +29,14 @@ object WidgetSparkline {
         values: List<Double>,
         widthPx: Int,
         heightPx: Int,
-        strokeColor: Int = Color.parseColor("#4CAF50")
+        strokeColor: Int = Color.parseColor("#4ADE80")
     ): Bitmap? {
-        if (values.size < MIN_SAMPLES) return null
         if (widthPx <= 0 || heightPx <= 0) return null
+
+        // A fresh install has no samples yet. A dotted baseline keeps the card
+        // from showing a big empty hole, and dots cannot be mistaken for a
+        // real flat trend the way a solid line would.
+        if (values.size < MIN_SAMPLES) return renderPlaceholder(widthPx, heightPx)
 
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -60,6 +65,27 @@ object WidgetSparkline {
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         canvas.drawPath(path, stroke)
+        return bitmap
+    }
+
+    private fun renderPlaceholder(widthPx: Int, heightPx: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(Color.TRANSPARENT)
+
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#33FFFFFF")
+            this.strokeWidth = maxOf(2f, heightPx / 16f)
+            strokeCap = Paint.Cap.ROUND
+        }
+
+        val y = heightPx / 2f
+        val dash = heightPx / 5f
+        var x = 0f
+        while (x < widthPx) {
+            canvas.drawLine(x, y, min(x + dash, widthPx.toFloat()), y, stroke)
+            x += dash * 2
+        }
         return bitmap
     }
 }

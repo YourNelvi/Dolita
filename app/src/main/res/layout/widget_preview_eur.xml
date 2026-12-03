@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static preview shown in the launcher's widget picker for the euro. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_card_bg"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            style="@style/WidgetRateTitle"
+            android:text="Euro BCV" />
+
+        <TextView
+            style="@style/WidgetRateVariation"
+            android:text="▼ 0,18%"
+            android:textColor="#FFF87171" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            style="@style/WidgetRatePrice"
+            android:text="Bs 39,80" />
+    </LinearLayout>
+
+    <ImageView
+        style="@style/WidgetRateSparkline"
+        android:src="@drawable/widget_preview_sparkline"
+        android:contentDescription="Tendencia reciente" />
+
+    <TextView
+        style="@style/WidgetRateFooter"
+        android:text="Act. 18:42" />
+</LinearLayout>

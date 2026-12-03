@@ -2,8 +2,14 @@ package com.example.erp.data
 
 import android.content.Context
 import android.util.Log
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.example.erp.notification.NotificationHelper
 import com.example.erp.widget.RateWidgetProvider
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +37,11 @@ class FetchUsdtWorker(
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val zone = java.time.ZoneId.systemDefault()
-        if (!RateSchedulePolicy.shouldFetchParallel(System.currentTimeMillis(), zone)) {
+        // A manual refresh from the widget is an explicit request: it ignores
+        // the trading window, which exists to keep the scheduled job quiet at
+        // night, not to refuse a tap.
+        val manual = inputData.getBoolean(KEY_MANUAL, false)
+        if (!manual && !RateSchedulePolicy.shouldFetchParallel(System.currentTimeMillis(), zone)) {
             Log.d("FetchUsdtWorker", "Outside the ${RateSchedulePolicy.PARALLEL_WINDOW_START_HOUR}:00-" +
                 "${RateSchedulePolicy.PARALLEL_WINDOW_END_HOUR}:00 window on the device clock; nothing to do")
             return@withContext Result.success()
@@ -77,6 +87,34 @@ class FetchUsdtWorker(
         } catch (e: Exception) {
             Log.e("FetchUsdtWorker", "Paralelo fetch failed: ${e.message}")
             Result.retry()
+        }
+    }
+
+    companion object {
+        private const val KEY_MANUAL = "manual"
+        private const val MANUAL_WORK_NAME = "manual_usdt_refresh"
+
+        /**
+         * One sample right now, requested from the widget's refresh button.
+         *
+         * Unique work with KEEP: a second tap while the first sample is still
+         * running would only add a duplicate request for the same number.
+         */
+        fun requestManualRefresh(context: Context) {
+            val request = OneTimeWorkRequestBuilder<FetchUsdtWorker>()
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .build()
+                )
+                .setInputData(workDataOf(KEY_MANUAL to true))
+                .build()
+
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                MANUAL_WORK_NAME,
+                ExistingWorkPolicy.KEEP,
+                request
+            )
         }
     }
 }

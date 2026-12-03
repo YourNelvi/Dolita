@@ -1,108 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  One rate per widget. Every provider shares this layout; the refresh button
+  and the live countdown only exist on the parallel rate.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#E61B1B1B"
-    android:padding="12dp">
+    android:background="@drawable/widget_card_bg"
+    android:padding="10dp">
 
-    <!-- Header -->
-    <TextView
-        android:id="@+id/widget_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Dolita"
-        android:textColor="#4CAF50"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="8dp" />
-
-    <!-- USD -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginBottom="4dp">
+        android:gravity="center_vertical">
+
         <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Dolar"
-            android:textColor="#B0B0B0"
-            android:textSize="12sp" />
+            android:id="@+id/widget_title"
+            style="@style/WidgetRateTitle"
+            android:text="Dólar BCV" />
+
         <TextView
-            android:id="@+id/widget_usd"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:id="@+id/widget_variation"
+            style="@style/WidgetRateVariation"
+            android:text="" />
+
+        <ImageView
+            android:id="@+id/widget_refresh"
+            style="@style/WidgetRateRefresh"
+            android:visibility="gone" />
     </LinearLayout>
 
-    <!-- EUR -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginBottom="4dp">
+        android:gravity="center_vertical">
+
         <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Euro"
-            android:textColor="#B0B0B0"
-            android:textSize="12sp" />
-        <TextView
-            android:id="@+id/widget_eur"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:id="@+id/widget_price"
+            style="@style/WidgetRatePrice"
+            android:text="--" />
+
+        <!-- Ticks by itself; the widget does not need to repaint every second. -->
+        <Chronometer
+            android:id="@+id/widget_countdown"
+            style="@style/WidgetRateCountdown"
+            android:visibility="gone" />
     </LinearLayout>
 
-    <!-- USDT/Paralelo -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="6dp">
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Paralelo"
-            android:textColor="#B0B0B0"
-            android:textSize="12sp" />
-        <TextView
-            android:id="@+id/widget_usdt"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Sparkline: RemoteViews cannot draw, so the worker renders a bitmap
-         and assigns it here. Shows the shape of the last stored samples. -->
+    <!-- RemoteViews cannot draw, so the workers render a bitmap and assign it
+         here. Weighted so it takes whatever height is left. -->
     <ImageView
         android:id="@+id/widget_sparkline"
-        android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:layout_marginBottom="8dp"
-        android:scaleType="fitXY"
+        style="@style/WidgetRateSparkline"
         android:contentDescription="Tendencia reciente" />
 
-    <!-- Updated at -->
     <TextView
-        android:id="@+id/widget_updated"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text=""
-        android:textColor="#666666"
-        android:textSize="10sp" />
-
+        android:id="@+id/widget_footer"
+        style="@style/WidgetRateFooter"
+        android:text="" />
 </LinearLayout>

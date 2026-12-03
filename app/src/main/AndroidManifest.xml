@@ -48,16 +48,45 @@
                 android:resource="@xml/share_paths" />
         </provider>
 
-        <!-- Rate Widget -->
+        <!--
+          One widget per rate. The launcher's picker is where the choice is
+          made, because several launchers add a widget without ever opening a
+          configure activity.
+        -->
         <receiver
             android:name=".widget.RateWidgetProvider"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/widget_usd_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_rate_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.EurRateWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_eur_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rate_eur_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.UsdtRateWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_usdt_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rate_usdt_info" />
         </receiver>
     </application>
 

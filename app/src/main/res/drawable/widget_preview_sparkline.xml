@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample trend drawn into the widget previews. The real widget replaces it
+     with the stored history rendered by WidgetSparkline. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="56dp"
+    android:viewportWidth="320"
+    android:viewportHeight="56">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4,44 L30,38 L56,46 L82,32 L108,36 L134,26 L160,30 L186,16 L212,22 L238,12 L264,18 L292,8 L316,14"
+        android:strokeColor="#4ADE80"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3" />
+</vector>

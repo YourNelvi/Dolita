@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Static preview for the parallel rate. Unlike the other two, it shows the
+  countdown, the cycle bar, the refresh button and the schedule line, exactly
+  like the live widget.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_card_bg"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            style="@style/WidgetRateTitle"
+            android:text="Paralelo USDT" />
+
+        <TextView
+            style="@style/WidgetRateVariation"
+            android:text="▲ 0,32%"
+            android:textColor="#FF4ADE80" />
+
+        <ImageView
+            style="@style/WidgetRateRefresh" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            style="@style/WidgetRatePrice"
+            android:text="Bs 1.075,06" />
+
+        <!-- The live widget uses a Chronometer here; this sample is static. -->
+        <TextView
+            style="@style/WidgetRateCountdown"
+            android:text="44:17" />
+    </LinearLayout>
+
+    <ImageView
+        style="@style/WidgetRateSparkline"
+        android:src="@drawable/widget_preview_sparkline"
+        android:contentDescription="Tendencia reciente" />
+
+    <TextView
+        style="@style/WidgetRateFooter"
+        android:text="Cada hora, de 8:00 a 22:00" />
+</LinearLayout>

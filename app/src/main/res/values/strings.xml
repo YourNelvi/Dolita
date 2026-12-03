@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Dolita</string>
+    <string name="widget_usd_label">Dólar BCV</string>
+    <string name="widget_eur_label">Euro BCV</string>
+    <string name="widget_usdt_label">Paralelo USDT</string>
+    <string name="widget_usd_description">Dólar oficial del BCV, con tendencia reciente.</string>
+    <string name="widget_eur_description">Euro del BCV, con tendencia reciente.</string>
+    <string name="widget_usdt_description">Promedio P2P de Binance, con tendencia reciente.</string>
 </resources>
