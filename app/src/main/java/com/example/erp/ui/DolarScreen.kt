@@ -113,6 +113,7 @@ import com.example.erp.data.HISTORICO_PUNTOS
 import com.example.erp.data.HighPrecision
 import com.example.erp.data.PaymentProfile
 import com.example.erp.data.PaymentProfileStore
+import com.example.erp.data.PaymentProfileTransfer
 import com.example.erp.data.RateSample
 import com.example.erp.data.ShareImage
 import com.example.erp.data.ThemeMode
@@ -674,6 +675,14 @@ fun DolarScreen(
                 profiles = paymentProfiles,
                 onSave = { savePaymentProfile(it) },
                 onDelete = { deletePaymentProfile(it) },
+                onImport = { imported ->
+                    val merge = PaymentProfileTransfer.merge(paymentProfiles, imported)
+                    if (merge.added > 0) {
+                        paymentProfiles = merge.profiles
+                        paymentProfileStore.save(merge.profiles)
+                    }
+                    merge
+                },
                 onBack = { showPaymentProfiles = false }
             )
         }
@@ -1286,6 +1295,12 @@ private fun DolarContent(
                 state = pagerState,
                 modifier = Modifier.fillMaxWidth(),
                 pageSpacing = 12.dp,
+                // Keep the neighbour page composed. Without this, every drag
+                // composes a whole FeaturedCard inside the gesture's frames,
+                // which is where the swipe visibly stuttered on the 120Hz
+                // screen; the page is disposed again as soon as the pager
+                // settles back, so the cost came back on the next swipe.
+                beyondViewportPageCount = 1,
                 userScrollEnabled = uiState.quotes.size > 1
             ) { page ->
                 val quote = uiState.quotes.getOrNull(page)
@@ -1536,9 +1551,11 @@ private fun FeaturedCard(
     if (quote == null) return
     val shape = RoundedCornerShape(20.dp)
     val fracDigits = if (highPrecision) 4 else 2
-    val featPriceFormatter = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
-        minimumFractionDigits = fracDigits
-        maximumFractionDigits = fracDigits
+    val featPriceFormatter = remember(fracDigits) {
+        NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+            minimumFractionDigits = fracDigits
+            maximumFractionDigits = fracDigits
+        }
     }
     fun featFormatPrice(value: Double): String = "Bs ${featPriceFormatter.format(value)}"
 

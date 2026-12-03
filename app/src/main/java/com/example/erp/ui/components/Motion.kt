@@ -27,7 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -133,7 +133,10 @@ fun PulseDot(
 ) {
     val reduced = rememberReducedMotion()
     val transition = rememberInfiniteTransition(label = "pulse")
-    val alpha by transition.animateFloat(
+    // Deliberately NOT delegated with `by`: reading the state inside the
+    // graphicsLayer block keeps the tick in the draw phase, so the dot does not
+    // recompose on every frame of its endless animation.
+    val alpha = transition.animateFloat(
         initialValue = 0.45f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -142,7 +145,7 @@ fun PulseDot(
         ),
         label = "pulseAlpha"
     )
-    val scale by transition.animateFloat(
+    val scale = transition.animateFloat(
         initialValue = 0.85f,
         targetValue = 1.15f,
         animationSpec = infiniteRepeatable(
@@ -155,9 +158,14 @@ fun PulseDot(
     Box(
         modifier = modifier
             .size(size)
-            .scale(if (reduced) 1f else scale)
+            .graphicsLayer {
+                val currentScale = if (reduced) 1f else scale.value
+                scaleX = currentScale
+                scaleY = currentScale
+                this.alpha = if (reduced) 1f else alpha.value
+            }
             .clip(CircleShape)
-            .background(color.copy(alpha = if (reduced) 1f else alpha))
+            .background(color)
     )
 }
 
