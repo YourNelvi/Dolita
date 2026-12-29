@@ -62,7 +62,6 @@ nunca pide desinstalar: no se borran ni los perfiles de pago ni las preferencias
 | Serialización | `org.json` + `kotlinx-serialization-json` | integrado / 1.6.3 |
 | Persistencia | DataStore Preferences + SharedPreferences + JSON local | 1.2.0 |
 | Segundo plano | WorkManager | 2.9.0 |
-| Release | R8 (`isMinifyEnabled` + `isShrinkResources`) | vía AGP 9.3.1 |
 | Lifecycle | `lifecycle-runtime-ktx`, `lifecycle-viewmodel-compose` | 2.6.1 |
 | Íconos | `material-icons-extended` | vía BOM |
 | Tests unitarios | JUnit 4 | 4.13.2 |
