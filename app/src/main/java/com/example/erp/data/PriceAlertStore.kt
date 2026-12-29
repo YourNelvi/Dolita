@@ -18,7 +18,9 @@ class PriceAlertStore(context: Context) {
         val enabled: Boolean = false,
         val fuente: PriceAlert.Fuente = PriceAlert.Fuente.PARALELO,
         val threshold: Double = 0.0,
-        val direction: PriceAlert.Direccion = PriceAlert.Direccion.ARRIBA
+        val direction: PriceAlert.Direccion = PriceAlert.Direccion.ARRIBA,
+        val spreadAlertEnabled: Boolean = false,
+        val spreadThresholdPercent: Double = 0.0
     )
 
     fun load(): Config = Config(
@@ -29,7 +31,9 @@ class PriceAlertStore(context: Context) {
             PriceAlert.Direccion.ABAJO
         } else {
             PriceAlert.Direccion.ARRIBA
-        }
+        },
+        spreadAlertEnabled = prefs.getBoolean(KEY_SPREAD_ENABLED, false),
+        spreadThresholdPercent = java.lang.Double.longBitsToDouble(prefs.getLong(KEY_SPREAD_THRESHOLD, 0L))
     )
 
     fun save(config: Config) {
@@ -41,6 +45,8 @@ class PriceAlertStore(context: Context) {
                 KEY_DIRECTION,
                 if (config.direction == PriceAlert.Direccion.ABAJO) "down" else "up"
             )
+            .putBoolean(KEY_SPREAD_ENABLED, config.spreadAlertEnabled)
+            .putLong(KEY_SPREAD_THRESHOLD, java.lang.Double.doubleToRawLongBits(config.spreadThresholdPercent))
             .apply()
     }
 
@@ -56,6 +62,17 @@ class PriceAlertStore(context: Context) {
             .apply()
     }
 
+    fun lastSpreadObserved(): Double? {
+        if (!prefs.contains(KEY_LAST_SPREAD)) return null
+        return java.lang.Double.longBitsToDouble(prefs.getLong(KEY_LAST_SPREAD, 0L))
+    }
+
+    fun recordSpreadObserved(percent: Double) {
+        prefs.edit()
+            .putLong(KEY_LAST_SPREAD, java.lang.Double.doubleToRawLongBits(percent))
+            .apply()
+    }
+
     private fun lastKey(fuente: PriceAlert.Fuente) = "$KEY_LAST_PREFIX${fuente.id}"
 
     private companion object {
@@ -65,5 +82,8 @@ class PriceAlertStore(context: Context) {
         const val KEY_THRESHOLD = "threshold"
         const val KEY_DIRECTION = "direction"
         const val KEY_LAST_PREFIX = "last_"
+        const val KEY_SPREAD_ENABLED = "spread_enabled"
+        const val KEY_SPREAD_THRESHOLD = "spread_threshold"
+        const val KEY_LAST_SPREAD = "last_spread_percent"
     }
 }

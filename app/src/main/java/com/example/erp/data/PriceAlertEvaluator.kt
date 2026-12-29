@@ -50,4 +50,35 @@ object PriceAlertEvaluator {
             )
         }
     }
+
+    /**
+     * Evaluates the optional percentage spread/gap alert between [parallel]
+     * (USDT) and [official] (USD BCV). Edge-triggered like price alerts.
+     */
+    fun evaluateSpread(context: Context, parallel: Double?, official: Double?) {
+        val store = PriceAlertStore(context)
+        val config = store.load()
+        if (!config.spreadAlertEnabled || config.spreadThresholdPercent <= 0.0) return
+
+        val currentSpread = PriceAlert.spreadPercent(parallel, official) ?: return
+        val previousSpread = store.lastSpreadObserved()
+        val fired = PriceAlert.shouldFireSpread(
+            enabled = true,
+            previousSpreadPercent = previousSpread,
+            currentSpreadPercent = currentSpread,
+            thresholdPercent = config.spreadThresholdPercent
+        )
+        store.recordSpreadObserved(currentSpread)
+
+        if (fired) {
+            Log.d(TAG, "Spread crossed ${config.spreadThresholdPercent}% at $currentSpread%")
+            NotificationHelper.showPriceAlertNotification(
+                context = context,
+                sourceName = "Brecha USDT/BCV (%)",
+                rateSource = PriceAlert.Fuente.PARALELO.id,
+                rate = currentSpread,
+                direction = PriceAlert.Direccion.ARRIBA
+            )
+        }
+    }
 }

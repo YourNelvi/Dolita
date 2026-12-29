@@ -35,7 +35,12 @@ class DolarViewModelFactory(
         if (modelClass.isAssignableFrom(DolarViewModel::class.java)) {
             return DolarViewModel(
                 application = application,
-                repository = repository ?: CachedDolarRepository(ApiDolarRepository(), application),
+                repository = repository ?: CachedDolarRepository(
+                    ApiDolarRepository(
+                        usdtFilterProvider = { com.example.erp.data.UsdtFilterStore(application).load() }
+                    ),
+                    application
+                ),
                 historyStore = historyStore ?: FileHistoryStore(FileHistoryStore.defaultDir(application)),
                 themeRepository = themeRepository ?: ThemeRepositoryImpl(ThemePreferencesImpl(application)),
                 sourcePreferences = sourcePreferences ?: SourcePreferences(application)

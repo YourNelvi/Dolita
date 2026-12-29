@@ -67,6 +67,37 @@ object PriceAlert {
     }
 
     /**
+     * Percentage gap between [parallel] and [official] rates:
+     * `((parallel - official) / official) * 100`.
+     * Returns null when either value is non-positive or missing.
+     */
+    fun spreadPercent(parallel: Double?, official: Double?): Double? {
+        if (parallel == null || official == null) return null
+        if (parallel <= 0.0 || official <= 0.0) return null
+        return ((parallel - official) / official) * 100.0
+    }
+
+    /**
+     * Edge-triggered percentage spread alert: fires only when the spread
+     * crosses from below [thresholdPercent] to at or above it.
+     */
+    fun shouldFireSpread(
+        enabled: Boolean,
+        previousSpreadPercent: Double?,
+        currentSpreadPercent: Double,
+        thresholdPercent: Double
+    ): Boolean {
+        if (!enabled || thresholdPercent <= 0.0) return false
+        if (previousSpreadPercent == null) return false
+        return previousSpreadPercent < thresholdPercent && currentSpreadPercent >= thresholdPercent
+    }
+
+    fun shouldRearmSpread(
+        currentSpreadPercent: Double,
+        thresholdPercent: Double
+    ): Boolean = currentSpreadPercent < thresholdPercent
+
+    /**
      * Reads a stored sample for [fuente] in the most recent [windowMillis].
      * Pure and time-injected so the lookback is testable.
      */

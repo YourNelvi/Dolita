@@ -137,6 +137,7 @@ fun CalculatorCard(
     quotes: List<DolarQuote> = emptyList(),
     suggestionsEnabled: Boolean = true,
     highPrecision: Boolean = false,
+    paymentProfiles: List<com.example.erp.data.PaymentProfile> = emptyList(),
     onAmountsChanged: (bolivaresDigits: String, divisaDigits: String) -> Unit = { _, _ -> }
 ) {
     if (quote == null) return
@@ -674,6 +675,14 @@ fun CalculatorCard(
                     }
                 }
             }
+
+            CalculatorExtrasSection(
+                quote = quote,
+                quotes = quotes,
+                bolivaresAmount = CurrencyConverter.parseDigits(vesDigits) ?: BigDecimal.ZERO,
+                divisaAmount = CurrencyConverter.parseDigits(divDigits) ?: BigDecimal.ZERO,
+                paymentProfiles = paymentProfiles
+            )
         }
     }
 }

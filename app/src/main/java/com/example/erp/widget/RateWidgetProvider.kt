@@ -233,7 +233,11 @@ open class RateWidgetProvider : AppWidgetProvider() {
                     ?: if (allowNetworkFetch) {
                         runCatching {
                             CachedDolarRepository(
-                                ApiDolarRepository(),
+                                ApiDolarRepository(
+                                    usdtFilterProvider = {
+                                        com.example.erp.data.UsdtFilterStore(context.applicationContext).load()
+                                    }
+                                ),
                                 context.applicationContext
                             ).getQuotes()
                         }.getOrDefault(emptyList())
@@ -305,6 +309,15 @@ open class RateWidgetProvider : AppWidgetProvider() {
                     SPARKLINE_HEIGHT_PX
                 )
                 views.setImageViewBitmap(R.id.widget_sparkline, sparkline)
+                views.setContentDescription(
+                    R.id.widget_sparkline,
+                    "Gráfico de tendencia de ${rate.sourceId.uppercase()}"
+                )
+                views.setContentDescription(
+                    R.id.widget_price,
+                    quote?.let { "${rate.sourceId.uppercase()}: Bs ${fmt.format(it.promedio)}" }
+                        ?: "${rate.sourceId.uppercase()}: sin datos"
+                )
             } catch (e: Exception) {
                 views.setTextViewText(R.id.widget_price, "--")
                 views.setTextViewText(R.id.widget_footer, footerOverride ?: "Sin conexión")

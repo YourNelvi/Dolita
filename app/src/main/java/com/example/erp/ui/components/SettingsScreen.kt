@@ -786,7 +786,15 @@ fun SettingsContent(
 
         Column(modifier = Modifier.bringIntoViewRequester(alertsRequester)) {
             PriceAlertSection()
+            Spacer(modifier = Modifier.height(12.dp))
+            SpreadAlertSection()
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        UsdtFilterSection()
+
+        Spacer(modifier = Modifier.height(16.dp))
+        ExportAndBackupSection()
 
         SocialLinksSection()
 

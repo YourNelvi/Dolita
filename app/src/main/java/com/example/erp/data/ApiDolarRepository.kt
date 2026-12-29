@@ -15,7 +15,9 @@ import java.time.OffsetDateTime
 
 private const val TAG = "DolarAPI"
 
-class ApiDolarRepository : DolarRepository {
+class ApiDolarRepository(
+    private val usdtFilterProvider: () -> UsdtFilter = { UsdtFilter() }
+) : DolarRepository {
 
     override suspend fun getQuotes(): List<DolarQuote> = withContext(Dispatchers.IO) {
         val bcv = fetchBcv()
@@ -74,11 +76,12 @@ class ApiDolarRepository : DolarRepository {
     }
 
     private fun fetchUsdtSide(tradeType: String): Double? {
+        val filter = usdtFilterProvider()
         Log.d(TAG, "Requesting Binance P2P USDT/VES $tradeType")
         val request = buildGet(BINANCE_URL)
             .newBuilder()
             .post(
-                BINANCE_BODY_TEMPLATE.replace(TRADE_TYPE_TOKEN, tradeType)
+                buildUsdtRequestBody(tradeType, filter)
                     .toRequestBody("application/json".toMediaType())
             )
             .header("Content-Type", "application/json")

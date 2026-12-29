@@ -10,10 +10,12 @@ Aplicación Android en Kotlin + Jetpack Compose para consultar las cotizaciones 
 - [x] Tarjeta destacada con precio, variación porcentual y fecha de actualización.
 - [x] Selector de fuente: la tarjeta, la calculadora y el gráfico siguen la fuente elegida.
 - [x] Diferencias entre monedas: cada tasa se compara contra la seleccionada, en bolívares.
-- [x] Calculadora bidireccional bolívares ↔ divisa, con `BigDecimal`, y consulta de la tasa de una fecha (últimos 3 meses).
-- [x] Histórico con las muestras que guarda la app; para BCV se apoya en la cotización del día anterior.
-- [x] Aviso de la próxima tasa BCV y alertas por umbral con notificaciones: un aviso por cruce, no cada hora.
-- [x] Widget de la tasa con minigráfico.
+- [x] Calculadora bidireccional bolívares ↔ divisa, con `BigDecimal`, consulta de la tasa de una fecha (últimos 3 meses), y herramientas extra: conversión multi-moneda simultánea, IVA (16%), comisión %, vuelto/pago mixto y compartir monto + Pago móvil en un toque.
+- [x] Histórico con las muestras que guarda la app (exportable a CSV y JSON); para BCV se apoya en la cotización del día anterior.
+- [x] Aviso de la próxima tasa BCV, alertas por umbral de precio y alerta por brecha cambiaria (%) con notificaciones: un aviso por cruce, no cada hora.
+- [x] Filtros configurables de Binance P2P (métodos de pago y monto mínimo en Bs).
+- [x] Respaldo completo exportable e importable (perfiles de pago, alertas, filtros P2P e histórico).
+- [x] Widgets de la tasa (USD, EUR, USDT) con minigráfico, cuenta regresiva y actualización manual.
 - [x] Tarjeta para compartir la cotización como imagen o texto.
 - [x] Cuatro paletas (Dólar Verde, Azul Bancario, Violeta Elegante, Alto Contraste), modo sistema/claro/oscuro, color dinámico en Android 12+ y negro puro opcional para AMOLED.
 - [x] Actualización desde la app contra GitHub Releases: descarga el APK y verifica el SHA-256 antes de instalar. Frecuencia cada 2 horas, semanal o manual.
@@ -57,8 +59,10 @@ nunca pide desinstalar: no se borran ni los perfiles de pago ni las preferencias
 | UI | Jetpack Compose (Material 3) | Compose BOM 2026.02.01 |
 | Arquitectura | MVVM (ViewModel + StateFlow) + Repository | — |
 | Red | OkHttp | 4.12.0 |
-| Serialización | `org.json` (JSONObject, integrado en Android) | — |
+| Serialización | `org.json` + `kotlinx-serialization-json` | integrado / 1.6.3 |
+| Persistencia | DataStore Preferences + SharedPreferences + JSON local | 1.2.0 |
 | Segundo plano | WorkManager | 2.9.0 |
+| Release | R8 (`isMinifyEnabled` + `isShrinkResources`) | vía AGP 9.3.1 |
 | Lifecycle | `lifecycle-runtime-ktx`, `lifecycle-viewmodel-compose` | 2.6.1 |
 | Íconos | `material-icons-extended` | vía BOM |
 | Tests unitarios | JUnit 4 | 4.13.2 |

@@ -29,7 +29,9 @@ class FetchUsdtWorker(
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
 
-    private val apiRepository = ApiDolarRepository()
+    private val apiRepository = ApiDolarRepository(
+        usdtFilterProvider = { UsdtFilterStore(context).load() }
+    )
     private val historyStore: RateHistoryStore = FileHistoryStore(
         dir = FileHistoryStore.defaultDir(context),
         zoneId = java.time.ZoneId.systemDefault()
@@ -82,6 +84,16 @@ class FetchUsdtWorker(
             }
 
             PriceAlertEvaluator.evaluate(applicationContext, PriceAlert.Fuente.PARALELO, parQuote.promedio)
+
+            val officialUsd = QuotesCache.getCached(applicationContext)
+                ?.quotes
+                ?.firstOrNull { it.fuente == "usd" }
+                ?.promedio
+            PriceAlertEvaluator.evaluateSpread(
+                context = applicationContext,
+                parallel = parQuote.promedio,
+                official = officialUsd
+            )
 
             Result.success()
         } catch (e: Exception) {

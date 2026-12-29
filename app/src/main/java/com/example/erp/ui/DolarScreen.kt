@@ -1411,6 +1411,7 @@ private fun DolarContent(
                     quotes = uiState.quotes,
                     suggestionsEnabled = calculatorSuggestionsEnabled,
                     highPrecision = HighPrecision.appliesTo(highPrecisionScope, quote.fuente),
+                    paymentProfiles = paymentProfiles,
                     onAmountsChanged = { bolivares, divisa ->
                         calculatorAmounts = CalculatorAmounts(bolivares, divisa)
                     }

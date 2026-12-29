@@ -42,7 +42,7 @@ jobs:
       # from ANDROID_HOME, and writing a stub with a hardcoded SDK path is how
       # CI starts failing on someone else's machine.
       - name: Test and build
-        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace
 
       # A debug APK is not a release: assembleRelease refuses to run without the
       # signing key, which is deliberately not in this repository and must never
